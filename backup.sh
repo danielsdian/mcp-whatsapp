@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # Backup diário (14 cópias) e retenção de 24 meses, para cada conta.
+# WA_DADOS aponta para a pasta com uma subpasta por conta (padrão /srv/whatsapp).
 set -euo pipefail
-RETENCAO_MESES=24
-for DB in /srv/whatsapp/*/messages.db; do
+RETENCAO_MESES=${RETENCAO_MESES:-24}
+WA_DADOS=${WA_DADOS:-/srv/whatsapp}
+for DB in "$WA_DADOS"/*/messages.db; do
   [[ -f "$DB" ]] || continue
   DIR=$(dirname "$DB"); DEST="$DIR/backups"
   mkdir -p -m 700 "$DEST"

@@ -1,5 +1,7 @@
 # Importar o conector do WhatsApp
 
+> **Concluído:** o conector foi importado em `connectors/whatsapp/`. Este procedimento fica como referência para importar outros repositórios com histórico.
+
 Procedimento para trazer o conector do WhatsApp (ponte [whatsmeow](https://github.com/tulir/whatsmeow) em Go + servidor MCP em Python) para `connectors/whatsapp/` **com o histórico de commits**, sanitizado e convertido para o formato SHA-256 usado por este repositório.
 
 Rode na máquina onde está o repositório original do WhatsApp. Nada aqui altera o repositório original: todo o trabalho é feito em cópias.

@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+from mascara import cnpj_valido, cpf_valido, mascarar_documentos
+
+
+def test_cpf_formatado_e_cru_valido():
+    assert mascarar_documentos("CPF 529.982.247-25") == "CPF ***.982.247-**"
+    assert mascarar_documentos("cpf 52998224725.") == "cpf ***.982.247-**."
+
+
+def test_cnpj_formatado_e_cru_valido():
+    assert mascarar_documentos("11.444.777/0001-61") == "**.***.777/0001-**"
+    assert mascarar_documentos("x 11444777000161 y") == "x **.***.777/0001-** y"
+
+
+def test_telefone_e_numero_invalido_nao_sao_mascarados():
+    assert mascarar_documentos("ligue 11900000001") == "ligue 11900000001"
+    assert mascarar_documentos("5511900000001") == "5511900000001"
+    assert mascarar_documentos("11111111111") == "11111111111"
+
+
+def test_validadores():
+    assert cpf_valido("529.982.247-25") and not cpf_valido("529.982.247-24")
+    assert cnpj_valido("11.444.777/0001-61") and not cnpj_valido("11.444.777/0001-62")
+
+
+def test_texto_vazio():
+    assert mascarar_documentos("") == ""

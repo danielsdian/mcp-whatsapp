@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+import os
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+MCP_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(MCP_DIR))
+
+SCHEMA = """
+CREATE TABLE chats (jid TEXT PRIMARY KEY, name TEXT, last_message INTEGER);
+CREATE TABLE messages (id TEXT NOT NULL, chat_jid TEXT NOT NULL, sender TEXT, from_me INTEGER NOT NULL,
+  timestamp INTEGER NOT NULL, kind TEXT NOT NULL, text TEXT, PRIMARY KEY (chat_jid, id));
+"""
+
+
+@pytest.fixture(scope="session")
+def server(tmp_path_factory):
+    db = tmp_path_factory.mktemp("wa") / "messages.db"
+    agora = int(time.time())
+    with sqlite3.connect(db) as conn:
+        conn.executescript(SCHEMA)
+        conn.execute("INSERT INTO chats VALUES (?, ?, ?)", ("5511900000001@s.whatsapp.net", "Inquilino Teste", agora))
+        conn.execute("INSERT INTO chats VALUES (?, ?, ?)", ("5511900000002@s.whatsapp.net", "Proprietária Teste", agora - 10))
+        msgs = [
+            ("m1", "5511900000001@s.whatsapp.net", "Inquilino Teste", 0, agora - 3600, "texto", "Bom dia, o reajuste do aluguel já saiu?"),
+            ("m2", "5511900000001@s.whatsapp.net", "Eu", 1, agora - 3500, "texto", "Meu CPF é 529.982.247-25 e o telefone 11900000001"),
+            ("m3", "5511900000002@s.whatsapp.net", "Proprietária Teste", 0, agora - 100, "texto", "CNPJ 11444777000161, conta para repasse"),
+            ("m4", "5511900000002@s.whatsapp.net", "Proprietária Teste", 0, agora - 50, "imagem", None),
+        ]
+        conn.executemany("INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)", msgs)
+    os.environ.update(WA_DB=str(db), WA_MCP_TOKEN="t" * 40, WA_CONTA="teste", WA_EU="Eu")
+    import server as srv
+
+    return srv

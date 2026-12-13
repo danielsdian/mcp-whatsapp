@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Servidor MCP somente leitura do WhatsApp (Streamable HTTP), sobre o banco gravado pela ponte.
-FROM python:3.12-slim
+FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 WA_MCP_BIND=0.0.0.0
 WORKDIR /app
 COPY requirements.txt .

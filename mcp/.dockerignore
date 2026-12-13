@@ -3,3 +3,4 @@ requirements-dev.txt
 __pycache__
 *.pyc
 .pytest_cache
+requirements*.in

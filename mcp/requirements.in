@@ -1,0 +1,4 @@
+# mcp 2.x renomeou FastMCP (precisa migrar o server.py antes de subir de versão).
+mcp>=1.30,<2
+# Fuso horário (America/Sao_Paulo) na imagem slim.
+tzdata

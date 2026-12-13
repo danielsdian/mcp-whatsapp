@@ -80,5 +80,5 @@ O endpoint é `/<WA_MCP_TOKEN>/mcp`: diferente dos conectores Node, o segredo **
 
 ```bash
 cd connectors/whatsapp/bridge && go vet ./... && go test ./...
-cd connectors/whatsapp/mcp && pip install -r requirements-dev.txt tzdata && python -m pytest -q
+cd connectors/whatsapp/mcp && pip install --require-hashes --no-deps -r requirements-dev.txt && python -m pytest -q
 ```

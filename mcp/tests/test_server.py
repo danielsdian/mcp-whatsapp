@@ -41,3 +41,76 @@ def test_banco_aberto_somente_leitura(server):
 def test_sem_ferramenta_de_envio():
     fonte = (Path(__file__).resolve().parents[1] / "server.py").read_text(encoding="utf-8")
     assert not re.search(r"def\s+(enviar|send|responder|apagar|delete)", fonte, re.I)
+
+
+def test_busca_por_telefone_em_varios_formatos(server):
+    saida = server.buscar_conversa_por_telefone(["(11) 90000-0001", "+55 21 9 9000-0003", "11 3000-0004 / 0000"])
+    linhas = saida.splitlines()
+    assert "(11) 90000-0001 → +5511900000001 → Inquilino Teste" in linhas[0]
+    # A conta antiga está sem o nono dígito no WhatsApp, mas o número do cadastro tem.
+    assert "+5521990000003 → Fiador Antigo" in linhas[1]
+    assert "+551130000004 → Escritório Fixo" in linhas[2]
+    assert "não parece um telefone" in linhas[3]
+
+
+def test_busca_por_telefone_sem_conversa_e_sem_ddd(server):
+    assert "+5511900000009 → nenhuma conversa" in server.buscar_conversa_por_telefone(["11 90000-0009"])
+    assert "Inquilino Teste" in server.buscar_conversa_por_telefone(["90000-0001"])
+
+
+def test_busca_por_telefone_traz_mensagens_mascaradas(server):
+    saida = server.buscar_conversa_por_telefone(["21 9000-0003"], mensagens=5)
+    assert "52998224725" not in saida and "Sou fiador" in saida
+
+
+def test_busca_por_telefone_limites(server):
+    assert "no máximo" in server.buscar_conversa_por_telefone(["11900000001"] * 51)
+    assert "ao menos um" in server.buscar_conversa_por_telefone([" "])
+
+
+def test_ler_conversa_por_telefone_sem_nono_digito(server):
+    assert "Conversa com Fiador Antigo (+5521990000003)" in server.ler_conversa("(21) 99000-0003")
+    assert "Conversa com Inquilino Teste" in server.ler_conversa("+55 (11) 90000-0001")
+
+
+def test_listar_contatos(server):
+    saida = server.listar_contatos()
+    assert "Inquilino Teste | +5511900000001 | (11) 90000-0001" in saida
+    assert "Fiador Antigo | +5521990000003 | (21) 99000-0003" in saida
+    assert "Grupo" not in saida
+    assert server.listar_contatos(busca="21 99000-0003").count("\n") == 0
+    assert "Nenhum contato" in server.listar_contatos(busca="Ninguém")
+
+
+def test_ferramentas_registradas_somente_leitura(server):
+    import asyncio
+
+    ferramentas = asyncio.run(server.mcp.list_tools())
+    nomes = {f.name for f in ferramentas}
+    assert {"buscar_conversa_por_telefone", "listar_contatos", "ler_conversa", "conversas_sem_resposta", "preparar_resposta"} <= nomes
+    assert all(f.annotations and f.annotations.read_only_hint for f in ferramentas)
+
+
+def test_conversas_sem_resposta(server):
+    saida = server.conversas_sem_resposta()
+    linhas = saida.splitlines()
+    # Quem espera há mais tempo vem primeiro; quem já recebeu resposta não aparece.
+    assert "Inquilino Teste" not in saida
+    assert linhas[0].startswith("Proprietária Teste | +5511900000002") and "2 mensagem(ns) sem resposta" in linhas[0]
+    assert "[imagem]" in linhas[0]
+    assert linhas[1].startswith("Fiador Antigo") and "52998224725" not in linhas[1]
+
+
+def test_preparar_resposta_gera_link_sem_enviar(server):
+    saida = server.preparar_resposta("(21) 99000-0003", "Olá! Recebemos, obrigado & até logo.")
+    assert "Nada foi enviado" in saida
+    assert "https://wa.me/552190000003?text=Ol%C3%A1%21%20Recebemos%2C%20obrigado%20%26%20at%C3%A9%20logo." in saida
+    assert "Sou fiador" in saida and "52998224725" not in saida  # contexto mascarado
+
+
+def test_preparar_resposta_recusas(server):
+    assert "vazio" in server.preparar_resposta("Inquilino Teste", "   ")
+    assert "CPF ou CNPJ" in server.preparar_resposta("Inquilino Teste", "Seu CPF 529.982.247-25 está ok")
+    assert "Mais de uma conversa" in server.preparar_resposta("Teste", "oi")
+    assert "Nenhuma conversa 1:1" in server.preparar_resposta("Grupo Condomínio", "oi")
+    assert "longo demais" in server.preparar_resposta("Inquilino Teste", "x" * 4001)

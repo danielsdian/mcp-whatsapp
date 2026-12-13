@@ -6,7 +6,7 @@ WORKDIR /app
 COPY requirements.txt .
 # Versões e hashes fixos (gerados com uv pip compile a partir de requirements.in).
 RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.txt
-COPY server.py mascara.py ./
+COPY server.py mascara.py telefone.py ./
 # Usuário sem privilégios; o banco é montado só para leitura.
 USER 10001
 EXPOSE 8765

@@ -15,12 +15,24 @@ São duas peças, uma dupla por número (conta):
 
 | Ferramenta | O que faz |
 | :---- | :---- |
-| `listar_conversas` | Conversas com nome, número, data da última mensagem e total, com busca por nome ou número |
-| `ler_conversa` | Uma conversa em ordem cronológica, com período opcional (`de`, `ate`) e limite de mensagens |
+| `listar_conversas` | Conversas com nome, número em E.164, data da última mensagem e total, com busca por nome ou telefone |
+| `listar_contatos` | Contatos com conversa 1:1, com o telefone em E.164 (`+5511900000001`) e no formato nacional, para cruzar em lote com o cadastro do ERP |
+| `buscar_conversa_por_telefone` | Acha a conversa de até 50 telefones de uma vez, em qualquer formato (com ou sem DDI, DDD, zero, operadora ou nono dígito), opcionalmente com as últimas mensagens |
+| `ler_conversa` | Uma conversa em ordem cronológica, com período opcional (`de`, `ate`) e limite de mensagens; o contato pode ser nome ou telefone em qualquer formato |
 | `buscar_mensagens` | Mensagens que contêm um termo, opcionalmente de um contato e num período |
 | `mensagens_recentes` | Todas as mensagens das últimas N horas, de todas as conversas |
+| `conversas_sem_resposta` | Conversas em que a última mensagem é do contato: há quanto tempo a pessoa espera, quantas mensagens mandou e a última delas |
+| `preparar_resposta` | Rascunho de resposta com um link `wa.me` que abre a conversa com o texto preenchido. **Não envia**: você revisa e aperta enviar |
 
-Datas em `AAAA-MM-DD` ou `DD/MM/AAAA`; horários em `America/Sao_Paulo`. Áudios aparecem como `[mensagem de voz, não transcrita]`; imagens, vídeos e documentos aparecem com a legenda ou o nome do arquivo.
+Datas em `AAAA-MM-DD` ou `DD/MM/AAAA`; horários em `America/Sao_Paulo`. Todas as ferramentas são marcadas como somente leitura (`readOnlyHint`).
+
+### Responder com rascunhos
+
+O conector não envia mensagens. Para responder, o Claude redige o texto e chama `preparar_resposta`, que devolve um link `https://wa.me/<número>?text=...`. O link abre o WhatsApp (celular ou computador) na conversa certa, com o texto preenchido: você revisa, ajusta e envia. Como quem envia é você, pelo aplicativo oficial, não há o risco de banimento de um envio automatizado. Um fluxo comum: `conversas_sem_resposta` para ver quem espera, `ler_conversa` para entender o assunto, e `preparar_resposta` para cada resposta.
+
+### Cruzar com o ERP
+
+O WhatsApp guarda cada conversa pelo número com DDI, e contas antigas ainda aparecem sem o nono dígito do celular. Cadastros como o do ERP trazem o telefone em formatos variados (`(11) 90000-0001`, `0xx11 9000-0001`, `+55 11 90000-0001`, vários no mesmo campo). As ferramentas normalizam tudo para [E.164](https://pt.wikipedia.org/wiki/E.164) e tentam as duas formas do celular (`mcp/telefone.py`). O Claude usa os dois conectores juntos: lista as pessoas no ERP e passa os telefones para `buscar_conversa_por_telefone`, ou compara a lista de `listar_contatos` com o cadastro. O conector do WhatsApp não chama o ERP. Número sem DDD é buscado pelos 8 dígitos finais e pode achar mais de uma conversa. Áudios aparecem como `[mensagem de voz, não transcrita]`; imagens, vídeos e documentos aparecem com a legenda ou o nome do arquivo.
 
 ## 🔒 Somente leitura e LGPD
 

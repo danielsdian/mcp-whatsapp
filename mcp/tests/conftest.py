@@ -25,11 +25,16 @@ def server(tmp_path_factory):
         conn.executescript(SCHEMA)
         conn.execute("INSERT INTO chats VALUES (?, ?, ?)", ("5511900000001@s.whatsapp.net", "Inquilino Teste", agora))
         conn.execute("INSERT INTO chats VALUES (?, ?, ?)", ("5511900000002@s.whatsapp.net", "Proprietária Teste", agora - 10))
+        # Conta antiga, sem o nono dígito, e um fixo.
+        conn.execute("INSERT INTO chats VALUES (?, ?, ?)", ("552190000003@s.whatsapp.net", "Fiador Antigo", agora - 20))
+        conn.execute("INSERT INTO chats VALUES (?, ?, ?)", ("551130000004@s.whatsapp.net", "Escritório Fixo", agora - 30))
+        conn.execute("INSERT INTO chats VALUES (?, ?, ?)", ("120363000000000000@g.us", "Grupo Condomínio", agora - 40))
         msgs = [
             ("m1", "5511900000001@s.whatsapp.net", "Inquilino Teste", 0, agora - 3600, "texto", "Bom dia, o reajuste do aluguel já saiu?"),
             ("m2", "5511900000001@s.whatsapp.net", "Eu", 1, agora - 3500, "texto", "Meu CPF é 529.982.247-25 e o telefone 11900000001"),
             ("m3", "5511900000002@s.whatsapp.net", "Proprietária Teste", 0, agora - 100, "texto", "CNPJ 11444777000161, conta para repasse"),
             ("m4", "5511900000002@s.whatsapp.net", "Proprietária Teste", 0, agora - 50, "imagem", None),
+            ("m5", "552190000003@s.whatsapp.net", "Fiador Antigo", 0, agora - 20, "texto", "Sou fiador, CPF 52998224725"),
         ]
         conn.executemany("INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)", msgs)
     os.environ.update(WA_DB=str(db), WA_MCP_TOKEN="t" * 40, WA_CONTA="teste", WA_EU="Eu")

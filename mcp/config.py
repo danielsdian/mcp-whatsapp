@@ -8,6 +8,8 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
+from oauth import carregar_oauth
+
 CONTA = os.environ.get("WA_CONTA", "trabalho")
 EU = os.environ.get("WA_EU", "Eu")
 DB_PATH = os.environ.get("WA_DB", f"/var/lib/wa-bridge/{CONTA}/messages.db")
@@ -31,8 +33,17 @@ TRANSCRICAO_TIMEOUT = int(os.environ.get("WA_TRANSCRICAO_TIMEOUT", "120"))
 if TRANSCRICAO_URL and not TRANSCRICAO_URL.startswith(("http://", "https://")):
     sys.exit("WA_TRANSCRICAO_URL precisa começar com http:// ou https://.")
 
-if not STDIO and len(TOKEN) < 32:
-    sys.exit("Defina WA_MCP_TOKEN com pelo menos 32 caracteres (ex.: openssl rand -hex 32).")
+# OAuth 2.1 (opcional, só no HTTP): com MCP_OAUTH_EMISSOR a URL fica /mcp, sem segredo no caminho.
+try:
+    OAUTH = None if STDIO else carregar_oauth(os.environ)
+except ValueError as erro:
+    sys.exit(str(erro))
+
+if not STDIO and not OAUTH and len(TOKEN) < 32:
+    sys.exit("Defina WA_MCP_TOKEN com pelo menos 32 caracteres (ex.: openssl rand -hex 32) ou configure o OAuth (MCP_OAUTH_EMISSOR).")
+
+if OAUTH and not PUBLIC_HOST:
+    PUBLIC_HOST = OAUTH.host
 
 allowed_hosts = ["127.0.0.1:*", "localhost:*"]
 if PUBLIC_HOST:

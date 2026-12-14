@@ -76,7 +76,8 @@ docker compose run --rm whatsapp-bridge -data /data -nome "Leitura" -eu Imobilia
 
 | Variável | Padrão | Descrição |
 | :---- | :---- | :---- |
-| `WA_MCP_TOKEN` | | **Obrigatório.** Segredo de 32+ caracteres que entra no caminho da URL: `/<token>/mcp` (`openssl rand -hex 32`) |
+| `WA_MCP_TOKEN` | | **Obrigatório sem OAuth.** Segredo de 32+ caracteres que entra no caminho da URL: `/<token>/mcp` (`openssl rand -hex 32`) |
+| `MCP_URL_PUBLICA`, `MCP_OAUTH_EMISSOR`, `MCP_OAUTH_USUARIOS` | | OAuth 2.1 (recomendado): login pelo provedor e só usuários da lista; a URL vira `/mcp`, sem segredo. Opcionais `MCP_OAUTH_AUDIENCIA`, `MCP_OAUTH_JWKS_URL` e `MCP_OAUTH_ESCOPOS`. Veja o [DOCKER.md](../../DOCKER.md#oauth-21-recomendado) |
 | `WA_DB` | `/var/lib/wa-bridge/<conta>/messages.db` | Caminho do banco gravado pela ponte |
 | `WA_CONTA` | `trabalho` | Nome da conta (aparece no nome do servidor e nas instruções ao Claude) |
 | `WA_EU` | `Eu` | Rótulo das mensagens enviadas pelo dono da conta (o mesmo `-eu` da ponte) |
@@ -91,7 +92,7 @@ docker compose run --rm whatsapp-bridge -data /data -nome "Leitura" -eu Imobilia
 | `WA_TRANSCRICAO_TIMEOUT` | `120` | Espera mínima, em segundos; áudios longos ganham 3 s por segundo de áudio |
 | `WA_AUDIOS` | `audios/` ao lado do banco | Pasta dos áudios baixados pela ponte |
 
-O endpoint é `/<WA_MCP_TOKEN>/mcp`: diferente dos conectores Node, o segredo **chega** ao contêiner (não use `stripprefix` no proxy). O log do servidor fica em `WARNING` para não gravar a URL. Exemplo completo com Traefik no [DOCKER.md](../../DOCKER.md#whatsapp).
+O endpoint é `/mcp` com OAuth, ou `/<WA_MCP_TOKEN>/mcp` sem ele: nesse caso, diferente dos conectores Node, o segredo **chega** ao contêiner (não use `stripprefix` no proxy). O log do servidor fica em `WARNING` para não gravar a URL. Exemplo completo com Traefik no [DOCKER.md](../../DOCKER.md#whatsapp).
 
 ## 🎙️ Transcrição de áudios
 

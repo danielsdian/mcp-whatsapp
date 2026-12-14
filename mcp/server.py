@@ -18,7 +18,9 @@ Variáveis de ambiente:
   WA_CONTA       nome da conta (ex.: trabalho, pessoal)
   WA_EU          rótulo das mensagens enviadas por você (ex.: Imobiliaria, Fulano)
   WA_DB          caminho do messages.db (padrão /var/lib/wa-bridge/messages.db)
-  WA_MCP_TOKEN   segredo longo que entra no caminho da URL (obrigatório fora do stdio)
+  WA_MCP_TOKEN   segredo longo que entra no caminho da URL (obrigatório no HTTP sem OAuth)
+  MCP_URL_PUBLICA, MCP_OAUTH_EMISSOR, MCP_OAUTH_USUARIOS  OAuth 2.1 (URL vira /mcp, sem segredo);
+                 opcionais MCP_OAUTH_AUDIENCIA, MCP_OAUTH_JWKS_URL, MCP_OAUTH_ESCOPOS (veja DOCKER.md)
   WA_MCP_TRANSPORT  stdio para o modo local (o mesmo que --stdio)
   WA_AUDIOS      pasta dos áudios baixados pela ponte (padrão: audios/ ao lado do banco)
   WA_TRANSCRICAO_URL     endpoint /v1/audio/transcriptions; sem ele, não há transcrição
@@ -43,7 +45,7 @@ import ferramentas_contatos
 import ferramentas_pendencias
 from app import mcp
 from banco import _db
-from config import PORT, STDIO, TOKEN, allowed_hosts
+from config import OAUTH, PORT, STDIO, TOKEN, allowed_hosts
 from ferramentas_audios import transcrever_audios
 from ferramentas_consulta import buscar_mensagens, ler_conversa, listar_conversas, mensagens_recentes
 from ferramentas_contatos import buscar_conversa_por_telefone, listar_contatos
@@ -64,7 +66,7 @@ elif __name__ == "__main__":
         transport="streamable-http",
         host=os.environ.get("WA_MCP_BIND", "127.0.0.1"),
         port=PORT,
-        streamable_http_path=f"/{TOKEN}/mcp",
+        streamable_http_path="/mcp" if OAUTH else f"/{TOKEN}/mcp",
         stateless_http=True,
         json_response=True,
         transport_security=TransportSecuritySettings(

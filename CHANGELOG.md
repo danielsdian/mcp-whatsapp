@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.1.0...whatsapp-v0.2.0) (2026-12-14)
+
+
+### Adicionado
+
+* **whatsapp:** busca por telefone em E.164 e SDK MCP 2.x ([#25](https://github.com/danielsdian/mcp-imobiliarias/issues/25)) ([85ea7f0](https://github.com/danielsdian/mcp-imobiliarias/commit/85ea7f00a9af8b587d52dfa93fcf1b0d9e78ece82978dd02b5619791b64aa1d9))
+
+
+### Dependências
+
+* SDK MCP 2.x no TypeScript, Python 3.15, Go 1.27 e distroless debian13 ([#34](https://github.com/danielsdian/mcp-imobiliarias/issues/34)) ([c6722d7](https://github.com/danielsdian/mcp-imobiliarias/commit/c6722d79f8998a94c4b04c08a141827066afd62d9e00836b975508a48d1fe122))
+
 ## 0.1.0 (2026-12-13)
 
 

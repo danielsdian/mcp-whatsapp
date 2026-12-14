@@ -56,7 +56,9 @@ def carregar_oauth(env: dict[str, str] | Any) -> OAuthConfig | None:
         return None
     publica = (env.get("MCP_URL_PUBLICA") or "").strip()
     if not publica:
-        raise ValueError("Com MCP_OAUTH_EMISSOR, defina MCP_URL_PUBLICA (a URL do conector no Claude, terminada em /mcp).")
+        raise ValueError(
+            "Com MCP_OAUTH_EMISSOR, defina MCP_URL_PUBLICA (a URL do conector no Claude, terminada em /mcp)."
+        )
     usuarios = tuple(u.lower() for u in _lista(env.get("MCP_OAUTH_USUARIOS")))
     if not usuarios:
         raise ValueError("Com MCP_OAUTH_EMISSOR, defina MCP_OAUTH_USUARIOS (sub ou e-mail de quem pode usar).")

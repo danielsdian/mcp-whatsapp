@@ -6,9 +6,8 @@ from __future__ import annotations
 
 import telefone
 from app import SO_LEITURA, _mascarado, mcp
-from banco import _com_transcricao, _conversas_do_telefone, como_like, _db, _e164, _filtro_numero, _fmt_ts, _linha
+from banco import _com_transcricao, _conversas_do_telefone, _db, _e164, _filtro_numero, _fmt_ts, _linha, como_like
 from config import MAX_LINHAS
-
 
 MAX_TELEFONES = 50
 

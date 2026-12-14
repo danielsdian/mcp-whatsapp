@@ -91,7 +91,13 @@ def test_ferramentas_registradas_somente_leitura(server):
 
     ferramentas = asyncio.run(server.mcp.list_tools())
     nomes = {f.name for f in ferramentas}
-    assert {"buscar_conversa_por_telefone", "listar_contatos", "ler_conversa", "conversas_sem_resposta", "preparar_resposta"} <= nomes
+    assert {
+        "buscar_conversa_por_telefone",
+        "listar_contatos",
+        "ler_conversa",
+        "conversas_sem_resposta",
+        "preparar_resposta",
+    } <= nomes
     assert all(f.annotations and f.annotations.read_only_hint for f in ferramentas)
 
 

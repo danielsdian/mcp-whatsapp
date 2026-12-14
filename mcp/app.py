@@ -6,11 +6,10 @@ from __future__ import annotations
 
 import functools
 
-from mcp.server.mcpserver import MCPServer
-from mcp_types import ToolAnnotations
-
 from config import CONTA, DESCRICOES, EU, OAUTH
 from mascara import mascara_ligada, mascarar_documentos
+from mcp.server.mcpserver import MCPServer
+from mcp_types import ToolAnnotations
 from oauth import parametros_servidor
 
 mcp = MCPServer(
@@ -30,7 +29,9 @@ mcp = MCPServer(
 # Todas as ferramentas só leem: o cliente pode chamá-las sem pedir confirmação.
 SO_LEITURA = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 # Transcrição: só lê, mas envia o áudio ao serviço configurado em WA_TRANSCRICAO_URL.
-LEITURA_EXTERNA = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
+LEITURA_EXTERNA = ToolAnnotations(
+    read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True
+)
 
 
 def _mascarado(func):

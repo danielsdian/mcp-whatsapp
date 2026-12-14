@@ -11,6 +11,7 @@ import config
 import telefone
 from config import DB_PATH, TZ
 
+
 def como_like(trecho: str) -> str:
     """Padrão LIKE para "contém `trecho`", com %, _ e \\ tratados como texto literal.
 
@@ -55,7 +56,9 @@ def _e164(jid: str) -> str:
     return telefone.e164_do_jid(jid) or _numero(jid)
 
 
-def _conversas_do_telefone(conn: sqlite3.Connection, tel: telefone.Telefone, colunas: str = "jid, name") -> list[sqlite3.Row]:
+def _conversas_do_telefone(
+    conn: sqlite3.Connection, tel: telefone.Telefone, colunas: str = "jid, name"
+) -> list[sqlite3.Row]:
     """Conversas 1:1 de um telefone interpretado (com e sem o nono dígito; sem DDD, pelos 8 finais)."""
     if tel.variantes:
         jids = [f"{v}@s.whatsapp.net" for v in tel.variantes]
@@ -98,7 +101,10 @@ def _resolver_contato(conn: sqlite3.Connection, contato: str) -> list[sqlite3.Ro
 
 def _tem_transcricoes(conn: sqlite3.Connection) -> bool:
     """A ponte com -transcricao cria a tabela transcricoes; bancos antigos não a têm."""
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'transcricoes'").fetchone() is not None
+    return (
+        conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'transcricoes'").fetchone()
+        is not None
+    )
 
 
 def _com_transcricao(conn: sqlite3.Connection, rows: list) -> list:

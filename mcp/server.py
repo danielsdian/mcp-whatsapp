@@ -37,8 +37,6 @@ from __future__ import annotations
 
 import os
 
-from mcp.server.transport_security import TransportSecuritySettings
-
 import ferramentas_audios
 import ferramentas_consulta
 import ferramentas_contatos
@@ -50,13 +48,26 @@ from ferramentas_audios import transcrever_audios
 from ferramentas_consulta import buscar_mensagens, ler_conversa, listar_conversas, mensagens_recentes
 from ferramentas_contatos import buscar_conversa_por_telefone, listar_contatos
 from ferramentas_pendencias import conversas_sem_resposta, preparar_resposta
+from mcp.server.transport_security import TransportSecuritySettings
 
 # Importar os módulos acima registra as ferramentas em `mcp`; os nomes reexportados
 # existem para os testes e para quem importa este arquivo.
 __all__ = [
-    "mcp", "_db", "ferramentas_audios", "ferramentas_consulta", "ferramentas_contatos", "ferramentas_pendencias",
-    "buscar_conversa_por_telefone", "buscar_mensagens", "conversas_sem_resposta", "ler_conversa",
-    "listar_contatos", "listar_conversas", "mensagens_recentes", "preparar_resposta", "transcrever_audios",
+    "mcp",
+    "_db",
+    "ferramentas_audios",
+    "ferramentas_consulta",
+    "ferramentas_contatos",
+    "ferramentas_pendencias",
+    "buscar_conversa_por_telefone",
+    "buscar_mensagens",
+    "conversas_sem_resposta",
+    "ler_conversa",
+    "listar_contatos",
+    "listar_conversas",
+    "mensagens_recentes",
+    "preparar_resposta",
+    "transcrever_audios",
 ]
 
 if __name__ == "__main__" and STDIO:

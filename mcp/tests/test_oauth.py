@@ -9,9 +9,8 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
-from starlette.testclient import TestClient
-
 from oauth import OAuthConfig, VerificadorJwt, carregar_oauth, descobrir_jwks, parametros_servidor
+from starlette.testclient import TestClient
 
 URL = "https://mcp.exemplo.com.br/whatsapp/mcp"
 EMISSOR = "https://login.exemplo.com.br/"
@@ -20,8 +19,15 @@ CFG = OAuthConfig(recurso=URL, emissor=EMISSOR, audiencia=URL, usuarios=("dono@e
 
 
 def token(chave=CHAVE, alg="ES256", **claims):
-    dados = {"sub": "auth0|123", "email": "dono@exemplo.com.br", "iss": EMISSOR, "aud": URL,
-             "exp": int(time.time()) + 300, "scope": "mcp", "azp": "claude"}
+    dados = {
+        "sub": "auth0|123",
+        "email": "dono@exemplo.com.br",
+        "iss": EMISSOR,
+        "aud": URL,
+        "exp": int(time.time()) + 300,
+        "scope": "mcp",
+        "azp": "claude",
+    }
     dados.update(claims)
     dados = {k: v for k, v in dados.items() if v is not None}
     return jwt.encode(dados, chave, algorithm=alg)
@@ -39,8 +45,14 @@ def test_configuracao():
         carregar_oauth({"MCP_OAUTH_EMISSOR": EMISSOR, "MCP_URL_PUBLICA": URL})
     with pytest.raises(ValueError, match="HTTPS"):
         carregar_oauth({"MCP_OAUTH_EMISSOR": "http://login", "MCP_URL_PUBLICA": URL, "MCP_OAUTH_USUARIOS": "a"})
-    cfg = carregar_oauth({"MCP_OAUTH_EMISSOR": EMISSOR, "MCP_URL_PUBLICA": URL,
-                          "MCP_OAUTH_USUARIOS": "Dono@Exemplo.com.br, auth0|9", "MCP_OAUTH_ESCOPOS": "mcp"})
+    cfg = carregar_oauth(
+        {
+            "MCP_OAUTH_EMISSOR": EMISSOR,
+            "MCP_URL_PUBLICA": URL,
+            "MCP_OAUTH_USUARIOS": "Dono@Exemplo.com.br, auth0|9",
+            "MCP_OAUTH_ESCOPOS": "mcp",
+        }
+    )
     assert cfg.usuarios == ("dono@exemplo.com.br", "auth0|9")
     assert cfg.audiencia == URL and cfg.escopos == ("mcp",) and cfg.host == "mcp.exemplo.com.br"
 
@@ -68,13 +80,16 @@ async def test_token_valido():
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("ruim", [
-    {"aud": "https://outro.exemplo.com.br/mcp"},
-    {"iss": "https://falso.exemplo.com.br/"},
-    {"exp": int(time.time()) - 60},
-    {"sub": None},
-    {"email": "outro@exemplo.com.br"},
-])
+@pytest.mark.parametrize(
+    "ruim",
+    [
+        {"aud": "https://outro.exemplo.com.br/mcp"},
+        {"iss": "https://falso.exemplo.com.br/"},
+        {"exp": int(time.time()) - 60},
+        {"sub": None},
+        {"email": "outro@exemplo.com.br"},
+    ],
+)
 async def test_token_recusado(ruim):
     assert await verificador().verify_token(token(**ruim)) is None
 
@@ -96,11 +111,17 @@ def test_http_exige_token_e_publica_metadados():
     params = parametros_servidor(CFG)
     params["token_verifier"] = verificador()
     app = MCPServer("teste", **params).streamable_http_app(
-        streamable_http_path="/mcp", stateless_http=True, json_response=True,
+        streamable_http_path="/mcp",
+        stateless_http=True,
+        json_response=True,
         transport_security=TransportSecuritySettings(allowed_hosts=["localhost", "localhost:*"]),
     )
-    corpo = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
-             "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}}
+    corpo = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}},
+    }
     cab = {"accept": "application/json, text/event-stream", "content-type": "application/json"}
     with TestClient(app, base_url="http://localhost") as c:
         r = c.post("/mcp", json=corpo, headers=cab)
@@ -109,7 +130,9 @@ def test_http_exige_token_e_publica_metadados():
         assert "/.well-known/oauth-protected-resource/whatsapp/mcp" in r.headers["www-authenticate"]
         meta = c.get("/.well-known/oauth-protected-resource/whatsapp/mcp").json()
         assert meta["resource"] == URL and meta["authorization_servers"] == [EMISSOR]
-        r = c.post("/mcp", json=corpo, headers={**cab, "authorization": f"Bearer {token(email='outro@exemplo.com.br')}"})
+        r = c.post(
+            "/mcp", json=corpo, headers={**cab, "authorization": f"Bearer {token(email='outro@exemplo.com.br')}"}
+        )
         assert r.status_code == 401
         r = c.post("/mcp", json=corpo, headers={**cab, "authorization": f"Bearer {token()}"})
         assert r.status_code == 200, r.text

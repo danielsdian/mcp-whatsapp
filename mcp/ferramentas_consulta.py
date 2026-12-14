@@ -7,7 +7,18 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from app import SO_LEITURA, _mascarado, mcp
-from banco import _com_transcricao, _db, _tem_transcricoes, como_like, _e164, _filtro_numero, _fmt_ts, _linha, _parse_data, _resolver_contato
+from banco import (
+    _com_transcricao,
+    _db,
+    _e164,
+    _filtro_numero,
+    _fmt_ts,
+    _linha,
+    _parse_data,
+    _resolver_contato,
+    _tem_transcricoes,
+    como_like,
+)
 from config import MAX_LINHAS, TZ
 
 
@@ -84,7 +95,9 @@ def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ul
 
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
-def buscar_mensagens(termo: str, contato: str | None = None, de: str | None = None, ate: str | None = None, limite: int = 50) -> str:
+def buscar_mensagens(
+    termo: str, contato: str | None = None, de: str | None = None, ate: str | None = None, limite: int = 50
+) -> str:
     """Busca mensagens que contenham um termo (ex.: 'multa', 'pintura', 'reajuste').
 
     contato: restringe a um contato (nome ou número), opcional.

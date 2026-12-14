@@ -96,9 +96,11 @@ def transcrever_audios(ids: list[str]) -> str:
                 linhas.append(f"#{id_}: não é uma mensagem de voz gravada.")
                 continue
             cab = f"#{id_} [{_fmt_ts(r['timestamp'])}] {r['chat_name'] or _e164(r['chat_jid'])} | {r['sender']}"
-            if prontas and (t := conn.execute(
-                "SELECT texto FROM transcricoes WHERE chat_jid = ? AND id = ?", (r["chat_jid"], id_)
-            ).fetchone()):
+            if prontas and (
+                t := conn.execute(
+                    "SELECT texto FROM transcricoes WHERE chat_jid = ? AND id = ?", (r["chat_jid"], id_)
+                ).fetchone()
+            ):
                 linhas.append(f"{cab}: {t['texto'].replace(chr(10), ' ⏎ ') or '(sem fala)'}")
                 continue
             caminho = os.path.join(config.AUDIOS_DIR, f"{id_}.ogg")

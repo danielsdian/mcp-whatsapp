@@ -12,7 +12,6 @@ from banco import _audio, _com_transcricao, _db, _e164, _fmt_ts, _linha, _numero
 from config import TZ
 from mascara import mascarar_documentos
 
-
 MAX_RASCUNHO = 4000
 
 

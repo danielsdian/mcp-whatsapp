@@ -40,7 +40,9 @@ except ValueError as erro:
     sys.exit(str(erro))
 
 if not STDIO and not OAUTH and len(TOKEN) < 32:
-    sys.exit("Defina WA_MCP_TOKEN com pelo menos 32 caracteres (ex.: openssl rand -hex 32) ou configure o OAuth (MCP_OAUTH_EMISSOR).")
+    sys.exit(
+        "Defina WA_MCP_TOKEN com pelo menos 32 caracteres (ex.: openssl rand -hex 32) ou configure o OAuth (MCP_OAUTH_EMISSOR)."
+    )
 
 if OAUTH and not PUBLIC_HOST:
     PUBLIC_HOST = OAUTH.host

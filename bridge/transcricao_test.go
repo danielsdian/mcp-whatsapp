@@ -88,3 +88,76 @@ func TestEsperaProporcionalAoAudio(t *testing.T) {
 		t.Fatalf("estimativa pelo tamanho: %v", got)
 	}
 }
+
+func TestPedirFalhasDoServico(t *testing.T) {
+	arquivo := filepath.Join(t.TempDir(), "A.ogg")
+	if err := os.WriteFile(arquivo, []byte("OggS"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p := pedidoTranscricao{arquivo: arquivo, segundos: 5}
+
+	t.Run("arquivo inexistente", func(t *testing.T) {
+		tr := &transcritor{url: "http://127.0.0.1:1", http: http.DefaultClient}
+		if _, err := tr.pedir(t.Context(), pedidoTranscricao{arquivo: filepath.Join(t.TempDir(), "nao-existe.ogg")}); err == nil {
+			t.Fatal("arquivo inexistente deveria dar erro")
+		}
+	})
+	t.Run("URL inválida", func(t *testing.T) {
+		tr := &transcritor{url: "http://exemplo\x7f.test", http: http.DefaultClient}
+		if _, err := tr.pedir(t.Context(), p); err == nil {
+			t.Fatal("URL inválida deveria dar erro")
+		}
+	})
+	t.Run("serviço fora do ar", func(t *testing.T) {
+		srv := httptest.NewServer(http.NotFoundHandler())
+		url := srv.URL
+		srv.Close()
+		tr := &transcritor{url: url, http: &http.Client{Timeout: time.Second}}
+		if _, err := tr.pedir(t.Context(), p); err == nil {
+			t.Fatal("conexão recusada deveria dar erro")
+		}
+	})
+	t.Run("resposta que não é JSON", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte("não é json")) }))
+		defer srv.Close()
+		tr := &transcritor{url: srv.URL, http: srv.Client()}
+		if _, err := tr.pedir(t.Context(), p); err == nil {
+			t.Fatal("resposta inválida deveria dar erro")
+		}
+	})
+	t.Run("sem token não envia Authorization", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") != "" {
+				t.Error("não deveria enviar Authorization sem token")
+			}
+			_, _ = w.Write([]byte(`{"text":"ok"}`))
+		}))
+		defer srv.Close()
+		tr := &transcritor{url: srv.URL, http: srv.Client()}
+		if txt, err := tr.pedir(t.Context(), p); err != nil || txt != "ok" {
+			t.Fatalf("texto %q, erro %v", txt, err)
+		}
+	})
+}
+
+func TestTranscreverComServicoComErroNaoGrava(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Error(w, "x", http.StatusBadGateway) }))
+	defer srv.Close()
+	dir := t.TempDir()
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(dir, "messages.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(schema); err != nil {
+		t.Fatal(err)
+	}
+	arquivo := filepath.Join(dir, "A.ogg")
+	_ = os.WriteFile(arquivo, []byte("OggS"), 0o600)
+	b := &bridge{db: db, log: waLog.Noop, transcr: &transcritor{url: srv.URL, http: srv.Client()}}
+	b.transcrever(pedidoTranscricao{chat: "c", id: "A", arquivo: arquivo})
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM transcricoes`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("erro do serviço não pode gravar texto (n=%d, err=%v)", n, err)
+	}
+}

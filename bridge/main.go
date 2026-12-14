@@ -22,8 +22,10 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -67,77 +69,19 @@ func main() {
 	flag.Parse()
 
 	log := waLog.Stdout("bridge", *logLevel, true)
-	if err := os.MkdirAll(*dataDir, 0o750); err != nil {
-		log.Errorf("criando pasta: %v", err)
-		os.Exit(1)
-	}
 	ctx := context.Background()
-
-	// Banco da sessão (chaves de criptografia do aparelho vinculado), numa pasta
-	// só do dono (0700): o servidor MCP não consegue lê-la. Nunca copie este arquivo.
-	sessionDir := filepath.Join(*dataDir, "session")
-	if err := os.MkdirAll(sessionDir, 0o700); err != nil {
-		log.Errorf("criando pasta da sessão: %v", err)
-		os.Exit(1)
-	}
-	sessionDSN := "file:" + filepath.Join(sessionDir, "session.db") + "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
-	container, err := sqlstore.New(ctx, "sqlite", sessionDSN, waLog.Stdout("store", "WARN", true))
+	b, device, err := preparar(ctx, opcoes{
+		dados: *dataDir, ignorar: *ignore, eu: *eu, grupos: *grupos, audios: *audios,
+		transcricao: *transcricao, tokenTranscricao: os.Getenv("WA_TRANSCRICAO_TOKEN"), modelo: *modelo,
+	}, log)
 	if err != nil {
-		log.Errorf("abrindo banco da sessão: %v", err)
-		os.Exit(1)
-	}
-	device, err := container.GetFirstDevice(ctx)
-	if err != nil {
-		log.Errorf("lendo aparelho: %v", err)
+		log.Errorf("%v", err)
 		os.Exit(1)
 	}
 	// Nome que aparece em "Aparelhos conectados" no celular.
 	store.DeviceProps.Os = proto.String(*nome)
 
-	// Banco das mensagens, lido pelo servidor MCP.
-	msgDSN := "file:" + filepath.Join(*dataDir, "messages.db") + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
-	db, err := sql.Open("sqlite", msgDSN)
-	if err != nil {
-		log.Errorf("abrindo banco de mensagens: %v", err)
-		os.Exit(1)
-	}
-	if _, err := db.Exec(schema); err != nil {
-		log.Errorf("criando tabelas: %v", err)
-		os.Exit(1)
-	}
-
-	b := &bridge{db: db, log: log, ignored: map[string]bool{}, grupos: *grupos, eu: *eu, nomesGrupo: map[string]string{}}
-	for _, n := range strings.Split(*ignore, ",") {
-		if n = strings.TrimSpace(n); n != "" {
-			b.ignored[n] = true
-		}
-	}
-
-	if *audios > 0 {
-		if err := b.iniciarAudios(filepath.Join(*dataDir, "audios"), *audios); err != nil {
-			log.Errorf("criando pasta de áudios: %v", err)
-			os.Exit(1)
-		}
-	}
-	if *transcricao != "" {
-		if *audios <= 0 {
-			log.Errorf("-transcricao exige -audios N")
-			os.Exit(1)
-		}
-		if err := b.iniciarTranscricao(*transcricao, os.Getenv("WA_TRANSCRICAO_TOKEN"), *modelo); err != nil {
-			log.Errorf("transcrição: %v", err)
-			os.Exit(1)
-		}
-	}
-
-	cli := whatsmeow.NewClient(device, waLog.Stdout("client", "WARN", true))
-	// Não pedir ao celular para reenviar mensagens que falharam ao descriptografar
-	// (evita tráfego atípico de um aparelho que só lê).
-	cli.AutomaticMessageRerequestFromPhone = false
-	// Reconecta sozinho se a internet da VPS oscilar.
-	cli.EnableAutoReconnect = true
-	b.cli = cli
-	cli.AddEventHandler(b.handle)
+	cli := novoCliente(b, device, waLog.Stdout("client", "WARN", true))
 
 	if cli.Store.ID == nil {
 		qrChan, _ := cli.GetQRChannel(ctx)
@@ -145,32 +89,16 @@ func main() {
 			log.Errorf("conectando: %v", err)
 			os.Exit(1)
 		}
-		codigoPedido, vinculado := false, false
-		for evt := range qrChan {
-			switch evt.Event {
-			case "code":
-				if *telefone != "" {
-					// O codigo so pode ser pedido depois que a conexao esta pronta (primeiro evento "code").
-					if codigoPedido {
-						continue
-					}
-					codigoPedido = true
-					code, err := cli.PairPhone(ctx, *telefone, true, whatsmeow.PairClientChrome, "Chrome (Linux)")
-					if err != nil {
-						log.Errorf("gerando código de pareamento: %v", err)
-						os.Exit(1)
-					}
-					fmt.Printf("\nNo celular: Aparelhos conectados > Conectar um aparelho > Conectar com número de telefone.\nDigite o código: %s\n(válido por cerca de 2 minutos)\n\n", code)
-					continue
-				}
-				fmt.Println("\nNo celular: WhatsApp Business > Aparelhos conectados > Conectar um aparelho, e leia o QR code:")
-				qrterminal.GenerateHalfBlock(evt.Code, qrterminal.L, os.Stdout)
-			case "success":
-				vinculado = true
-				log.Infof("Aparelho vinculado. A sincronização do histórico pode levar alguns minutos.")
-			default:
-				log.Infof("Vinculação: %s", evt.Event)
+		var parear func() (string, error)
+		if *telefone != "" {
+			parear = func() (string, error) {
+				return cli.PairPhone(ctx, *telefone, true, whatsmeow.PairClientChrome, "Chrome (Linux)")
 			}
+		}
+		vinculado, err := acompanharVinculo(qrChan, parear, os.Stdout, log)
+		if err != nil {
+			log.Errorf("gerando código de pareamento: %v", err)
+			os.Exit(1)
 		}
 		if !vinculado {
 			log.Errorf("Aparelho não vinculado (código expirado ou recusado). Rode o vínculo de novo.")
@@ -186,5 +114,111 @@ func main() {
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	<-sig
 	cli.Disconnect()
-	db.Close()
+	b.db.Close()
+}
+
+type opcoes struct {
+	dados, ignorar, eu                    string
+	grupos                                bool
+	audios                                int
+	transcricao, tokenTranscricao, modelo string
+}
+
+// preparar cria as pastas, abre os bancos e monta a ponte, sem conectar ao WhatsApp.
+func preparar(ctx context.Context, o opcoes, log waLog.Logger) (*bridge, *store.Device, error) {
+	if o.transcricao != "" && o.audios <= 0 {
+		return nil, nil, errors.New("-transcricao exige -audios N")
+	}
+	if err := os.MkdirAll(o.dados, 0o750); err != nil {
+		return nil, nil, fmt.Errorf("criando pasta: %w", err)
+	}
+
+	// Banco da sessão (chaves de criptografia do aparelho vinculado), numa pasta
+	// só do dono (0700): o servidor MCP não consegue lê-la. Nunca copie este arquivo.
+	sessionDir := filepath.Join(o.dados, "session")
+	if err := os.MkdirAll(sessionDir, 0o700); err != nil {
+		return nil, nil, fmt.Errorf("criando pasta da sessão: %w", err)
+	}
+	sessionDSN := "file:" + filepath.Join(sessionDir, "session.db") + "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+	container, err := sqlstore.New(ctx, "sqlite", sessionDSN, waLog.Stdout("store", "WARN", true))
+	if err != nil {
+		return nil, nil, fmt.Errorf("abrindo banco da sessão: %w", err)
+	}
+	device, err := container.GetFirstDevice(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("lendo aparelho: %w", err)
+	}
+
+	// Banco das mensagens, lido pelo servidor MCP.
+	msgDSN := "file:" + filepath.Join(o.dados, "messages.db") + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+	db, err := sql.Open("sqlite", msgDSN)
+	if err != nil {
+		return nil, nil, fmt.Errorf("abrindo banco de mensagens: %w", err)
+	}
+	if _, err := db.Exec(schema); err != nil {
+		return nil, nil, fmt.Errorf("criando tabelas: %w", err)
+	}
+
+	b := &bridge{db: db, log: log, ignored: map[string]bool{}, grupos: o.grupos, eu: o.eu, nomesGrupo: map[string]string{}}
+	for _, n := range strings.Split(o.ignorar, ",") {
+		if n = strings.TrimSpace(n); n != "" {
+			b.ignored[n] = true
+		}
+	}
+
+	if o.audios > 0 {
+		if err := b.iniciarAudios(filepath.Join(o.dados, "audios"), o.audios); err != nil {
+			return nil, nil, fmt.Errorf("criando pasta de áudios: %w", err)
+		}
+	}
+	if o.transcricao != "" {
+		if err := b.iniciarTranscricao(o.transcricao, o.tokenTranscricao, o.modelo); err != nil {
+			return nil, nil, fmt.Errorf("transcrição: %w", err)
+		}
+	}
+	return b, device, nil
+}
+
+// novoCliente cria o cliente do WhatsApp para a ponte, já com o tratador de eventos.
+func novoCliente(b *bridge, device *store.Device, log waLog.Logger) *whatsmeow.Client {
+	cli := whatsmeow.NewClient(device, log)
+	// Não pedir ao celular para reenviar mensagens que falharam ao descriptografar
+	// (evita tráfego atípico de um aparelho que só lê).
+	cli.AutomaticMessageRerequestFromPhone = false
+	// Reconecta sozinho se a internet da VPS oscilar.
+	cli.EnableAutoReconnect = true
+	b.cli = cli
+	cli.AddEventHandler(b.handle)
+	return cli
+}
+
+// acompanharVinculo mostra o QR code (ou, com parear, o código de 8 letras) até o celular responder.
+func acompanharVinculo(eventos <-chan whatsmeow.QRChannelItem, parear func() (string, error), saida io.Writer, log waLog.Logger) (bool, error) {
+	codigoPedido, vinculado := false, false
+	for evt := range eventos {
+		switch evt.Event {
+		case "code":
+			if parear != nil {
+				// O codigo so pode ser pedido depois que a conexao esta pronta (primeiro evento "code").
+				if codigoPedido {
+					continue
+				}
+				codigoPedido = true
+				code, err := parear()
+				if err != nil {
+					return false, err
+				}
+				fmt.Fprintf(saida, "\nNo celular: Aparelhos conectados > Conectar um aparelho > Conectar com número de telefone.\nDigite o código: %s\n(válido por cerca de 2 minutos)\n\n", code)
+				continue
+			}
+			fmt.Fprintln(saida, "\nNo celular: WhatsApp Business > Aparelhos conectados > Conectar um aparelho, e leia o QR code:")
+			qrterminal.GenerateHalfBlock(evt.Code, qrterminal.L, saida)
+		case "success":
+			vinculado = true
+			log.Infof("Aparelho vinculado. A sincronização do histórico pode levar alguns minutos.")
+		default:
+			log.Infof("Vinculação: %s", evt.Event)
+		}
+	}
+	return vinculado, nil
 }

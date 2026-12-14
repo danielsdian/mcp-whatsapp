@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from app import SO_LEITURA, _mascarado, mcp
-from banco import _db, como_like, _e164, _filtro_numero, _fmt_ts, _linha, _parse_data, _resolver_contato
+from banco import _com_transcricao, _db, _tem_transcricoes, como_like, _e164, _filtro_numero, _fmt_ts, _linha, _parse_data, _resolver_contato
 from config import MAX_LINHAS, TZ
 
 
@@ -75,7 +75,7 @@ def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ul
             params.append(t)
         sql += " ORDER BY timestamp DESC LIMIT ?"
         params.append(ultimas)
-        rows = list(reversed(conn.execute(sql, params).fetchall()))
+        rows = _com_transcricao(conn, list(reversed(conn.execute(sql, params).fetchall())))
     if not rows:
         return "Nenhuma mensagem no período."
     cab = f"Conversa com {chat['name'] or '(sem nome)'} ({_e164(chat['jid'])}) — {len(rows)} mensagens\n"
@@ -93,10 +93,17 @@ def buscar_mensagens(termo: str, contato: str | None = None, de: str | None = No
     limite = max(1, min(limite, 500))
     sql = (
         "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
-        "WHERE m.text LIKE ? ESCAPE '\\'"
+        "WHERE (m.text LIKE ? ESCAPE '\\'"
     )
     params: list = [como_like(termo)]
     with _db() as conn:
+        if _tem_transcricoes(conn):  # também acha o termo dentro dos áudios transcritos
+            sql += (
+                " OR EXISTS (SELECT 1 FROM transcricoes t WHERE t.chat_jid = m.chat_jid AND t.id = m.id"
+                " AND t.texto LIKE ? ESCAPE '\\')"
+            )
+            params.append(como_like(termo))
+        sql += ")"
         if contato:
             chats = _resolver_contato(conn, contato)
             if not chats:
@@ -111,7 +118,7 @@ def buscar_mensagens(termo: str, contato: str | None = None, de: str | None = No
             params.append(t)
         sql += " ORDER BY m.timestamp DESC LIMIT ?"
         params.append(limite)
-        rows = conn.execute(sql, params).fetchall()
+        rows = _com_transcricao(conn, conn.execute(sql, params).fetchall())
     if not rows:
         return f"Nenhuma mensagem contém {termo!r}."
     return "\n".join(_linha(r, com_contato=True) for r in rows)
@@ -130,6 +137,7 @@ def mensagens_recentes(horas: int = 24, limite: int = 200) -> str:
             "WHERE m.timestamp >= ? ORDER BY m.chat_jid, m.timestamp LIMIT ?",
             (desde, limite),
         ).fetchall()
+        rows = _com_transcricao(conn, rows)
     if not rows:
         return f"Nenhuma mensagem nas últimas {horas} horas."
     return "\n".join(_linha(r, com_contato=True) for r in rows)

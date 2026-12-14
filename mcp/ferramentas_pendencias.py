@@ -8,7 +8,7 @@ from datetime import datetime
 from urllib.parse import quote
 
 from app import SO_LEITURA, _mascarado, mcp
-from banco import _audio, _db, _e164, _fmt_ts, _linha, _numero, _resolver_contato
+from banco import _audio, _com_transcricao, _db, _e164, _fmt_ts, _linha, _numero, _resolver_contato
 from config import TZ
 from mascara import mascarar_documentos
 
@@ -51,6 +51,8 @@ def conversas_sem_resposta(dias: int = 7, limite: int = 30) -> str:
     """
     with _db() as conn:
         rows = conn.execute(sql, (desde, limite)).fetchall()
+        rows = [{**dict(r), "chat_jid": r["jid"]} for r in rows]
+        rows = _com_transcricao(conn, rows)
     if not rows:
         return f"Nenhuma conversa esperando resposta nos últimos {dias} dias."
     linhas = []
@@ -61,6 +63,8 @@ def conversas_sem_resposta(dias: int = 7, limite: int = 30) -> str:
         tipo = "" if r["kind"] == "texto" else f"[{r['kind']}] "
         if r["kind"] == "áudio":
             texto, tipo = "", _audio(r)
+            if len(tipo) > 220:
+                tipo = tipo[:220] + "…"
         linhas.append(
             f"{r['name'] or '(sem nome)'} | {_e164(r['jid'])} | esperando há {_tempo(agora - r['timestamp'])} | "
             f"{r['pendentes']} mensagem(ns) sem resposta | última ({_fmt_ts(r['timestamp'])}): {tipo}{texto}"
@@ -97,9 +101,10 @@ def preparar_resposta(contato: str, texto: str) -> str:
             "SELECT *, ? AS chat_name FROM messages WHERE chat_jid = ? ORDER BY timestamp DESC LIMIT 5",
             (chat["name"], chat["jid"]),
         ).fetchall()
+        rows = _com_transcricao(conn, list(reversed(rows)))
     numero = _numero(chat["jid"])
     link = f"https://wa.me/{numero}?text={quote(texto, safe='')}"
-    contexto = "\n".join(_linha(r) for r in reversed(rows)) or "(sem mensagens gravadas)"
+    contexto = "\n".join(_linha(r) for r in rows) or "(sem mensagens gravadas)"
     return (
         f"Rascunho para {chat['name'] or '(sem nome)'} ({_e164(chat['jid'])}). Nada foi enviado: "
         "o usuário revisa e envia pelo WhatsApp.\n\n"

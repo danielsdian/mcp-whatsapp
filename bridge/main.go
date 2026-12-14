@@ -50,6 +50,7 @@ type bridge struct {
 	audiosDir  string
 	audiosDias int
 	filaAudios chan pedidoAudio
+	transcr    *transcritor
 }
 
 func main() {
@@ -60,6 +61,8 @@ func main() {
 	eu := flag.String("eu", "Eu", "como rotular as mensagens enviadas por você (ex.: Imobiliaria, Fulano)")
 	grupos := flag.Bool("grupos", false, "também gravar conversas em grupo")
 	audios := flag.Int("audios", 0, "baixar as mensagens de voz dos últimos N dias para <data>/audios, para transcrição (0 = não baixar)")
+	transcricao := flag.String("transcricao", "", "endpoint /v1/audio/transcriptions para transcrever os áudios baixados (exige -audios; chave opcional em WA_TRANSCRICAO_TOKEN)")
+	modelo := flag.String("transcricao-modelo", "whisper-1", "modelo pedido ao serviço de transcrição")
 	telefone := flag.String("telefone", "", "vincular por código: número com DDI e DDD, só dígitos (ex.: 5511900000000)")
 	flag.Parse()
 
@@ -113,6 +116,16 @@ func main() {
 	if *audios > 0 {
 		if err := b.iniciarAudios(filepath.Join(*dataDir, "audios"), *audios); err != nil {
 			log.Errorf("criando pasta de áudios: %v", err)
+			os.Exit(1)
+		}
+	}
+	if *transcricao != "" {
+		if *audios <= 0 {
+			log.Errorf("-transcricao exige -audios N")
+			os.Exit(1)
+		}
+		if err := b.iniciarTranscricao(*transcricao, os.Getenv("WA_TRANSCRICAO_TOKEN"), *modelo); err != nil {
+			log.Errorf("transcrição: %v", err)
 			os.Exit(1)
 		}
 	}

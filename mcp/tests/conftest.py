@@ -38,8 +38,15 @@ def server(tmp_path_factory):
             # Áudios: um com duração (ponte nova, arquivo baixado) e um antigo, sem arquivo.
             ("AUDIO1", "5511900000001@s.whatsapp.net", "Eu", 1, agora - 3400, "áudio", "1:42"),
             ("AUDIO2", "5511900000001@s.whatsapp.net", "Eu", 1, agora - 3300, "áudio", "[mensagem de voz, não transcrita]"),
+            # Áudio longo já transcrito pela ponte (-transcricao).
+            ("AUDIO3", "552190000003@s.whatsapp.net", "Fiador Antigo", 0, agora - 30, "áudio", "12:05"),
         ]
         conn.executemany("INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)", msgs)
+        conn.execute("CREATE TABLE transcricoes (chat_jid TEXT NOT NULL, id TEXT NOT NULL, texto TEXT NOT NULL, PRIMARY KEY (chat_jid, id))")
+        conn.execute(
+            "INSERT INTO transcricoes VALUES (?, ?, ?)",
+            ("552190000003@s.whatsapp.net", "AUDIO3", "Sobre a vistoria do apartamento, meu CPF é 529.982.247-25"),
+        )
     audios = db.parent / "audios"
     audios.mkdir()
     (audios / "AUDIO1.ogg").write_bytes(b"OggS-audio-de-teste")

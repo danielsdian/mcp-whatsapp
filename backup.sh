@@ -11,6 +11,7 @@ for DB in "$WA_DADOS"/*/messages.db; do
   mkdir -p -m 700 "$DEST"
   sqlite3 -cmd ".timeout 15000" "$DB" "DELETE FROM messages WHERE timestamp < strftime('%s','now','-${RETENCAO_MESES} months');"
   sqlite3 -cmd ".timeout 15000" "$DB" "DELETE FROM chats WHERE jid NOT IN (SELECT DISTINCT chat_jid FROM messages);"
+  sqlite3 -cmd ".timeout 15000" "$DB" "DELETE FROM transcricoes WHERE NOT EXISTS (SELECT 1 FROM messages m WHERE m.chat_jid = transcricoes.chat_jid AND m.id = transcricoes.id);" 2>/dev/null || true
   sqlite3 -cmd ".timeout 15000" "$DB" ".backup '$DEST/messages-$(date +%F).db'"
   gzip -f "$DEST/messages-$(date +%F).db"
   find "$DEST" -name 'messages-*.db.gz' -mtime +14 -delete

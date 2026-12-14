@@ -29,6 +29,7 @@ const (
 var idArquivo = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
 
 type pedidoAudio struct {
+	chat  string
 	id    string
 	ts    time.Time
 	audio *waE2E.AudioMessage
@@ -80,7 +81,7 @@ func (b *bridge) iniciarAudios(dir string, dias int) error {
 }
 
 // enfileirarAudio pede o download sem travar o recebimento de mensagens.
-func (b *bridge) enfileirarAudio(msg *waE2E.Message, id string, ts time.Time) {
+func (b *bridge) enfileirarAudio(msg *waE2E.Message, chat, id string, ts time.Time) {
 	if b.filaAudios == nil || time.Since(ts) > time.Duration(b.audiosDias)*24*time.Hour {
 		return
 	}
@@ -89,7 +90,7 @@ func (b *bridge) enfileirarAudio(msg *waE2E.Message, id string, ts time.Time) {
 		return
 	}
 	select {
-	case b.filaAudios <- pedidoAudio{id: id, ts: ts, audio: a}:
+	case b.filaAudios <- pedidoAudio{chat: chat, id: id, ts: ts, audio: a}:
 	default:
 		b.log.Warnf("fila de áudios cheia; um áudio não foi baixado")
 	}
@@ -101,6 +102,7 @@ func (b *bridge) baixarAudio(p pedidoAudio) {
 		return
 	}
 	if _, err := os.Stat(destino); err == nil {
+		b.enfileirarTranscricao(p, destino)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeoutDownload)
@@ -113,7 +115,9 @@ func (b *bridge) baixarAudio(p pedidoAudio) {
 	}
 	if err := gravarAudio(destino, dados, p.ts); err != nil {
 		b.log.Warnf("gravando áudio: %v", err)
+		return
 	}
+	b.enfileirarTranscricao(p, destino)
 }
 
 // gravarAudio grava num temporário e renomeia, para o MCP nunca ler um arquivo pela metade.

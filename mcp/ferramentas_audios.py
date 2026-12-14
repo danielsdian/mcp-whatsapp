@@ -2,8 +2,10 @@
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 """Transcrição de mensagens de voz, sob demanda.
 
-A ponte (com -audios N) baixa os áudios para WA_AUDIOS/<id>.ogg. Esta ferramenta
-envia o arquivo a um serviço de transcrição compatível com /v1/audio/transcriptions,
+A ponte (com -audios N) baixa os áudios para WA_AUDIOS/<id>.ogg e, com
+-transcricao, já grava o texto na tabela transcricoes (o caminho para áudios
+longos, que não cabem no tempo de uma chamada). Esta ferramenta devolve esse
+texto ou, se ainda não houver, envia o arquivo a um serviço de transcrição compatível com /v1/audio/transcriptions,
 configurado em WA_TRANSCRICAO_URL (de preferência local, como o whisper.cpp na
 mesma máquina), e devolve o texto. Nada é guardado: a transcrição só vive na resposta.
 """
@@ -20,11 +22,12 @@ import uuid
 
 import config
 from app import LEITURA_EXTERNA, _mascarado, mcp
-from banco import _db, _e164, _fmt_ts
+from banco import _db, _e164, _fmt_ts, _tem_transcricoes
 
 MAX_IDS = 10
 MAX_BYTES = 16 * 1024 * 1024
-TIMEOUT = 120
+SEGUNDOS_POR_SEGUNDO = 3  # CPU sem GPU: o modelo small fica perto de 1x o tempo real
+BYTES_POR_SEGUNDO = 2000  # mensagem de voz (Opus ~16 kbit/s), para áudios sem duração gravada
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
@@ -41,18 +44,31 @@ def _multipart(campos: dict[str, str], nome_arquivo: str, dados: bytes) -> tuple
     return b"".join(partes), f"multipart/form-data; boundary={fronteira}"
 
 
-def _transcrever(caminho: str, nome: str) -> str:
+def _duracao(texto: str | None, tamanho: int) -> int:
+    """Segundos de áudio: a duração gravada pela ponte (ex.: 1:42) ou uma estimativa pelo tamanho."""
+    if texto and re.fullmatch(r"\d+:\d{2}", texto):
+        minutos, segundos = texto.split(":")
+        return int(minutos) * 60 + int(segundos)
+    return tamanho // BYTES_POR_SEGUNDO
+
+
+def _timeout(segundos_de_audio: int) -> int:
+    return max(config.TRANSCRICAO_TIMEOUT, SEGUNDOS_POR_SEGUNDO * segundos_de_audio + 30)
+
+
+def _transcrever(caminho: str, nome: str, duracao: str | None = None) -> str:
     with open(caminho, "rb") as f:
         dados = f.read(MAX_BYTES + 1)
     if len(dados) > MAX_BYTES:
         raise ValueError("áudio grande demais")
+    timeout = _timeout(_duracao(duracao, len(dados)))
     campos = {"model": config.TRANSCRICAO_MODELO, "language": "pt", "response_format": "json"}
     corpo, tipo = _multipart(campos, nome, dados)
     cabecalhos = {"Content-Type": tipo, "Accept": "application/json"}
     if config.TRANSCRICAO_TOKEN:
         cabecalhos["Authorization"] = f"Bearer {config.TRANSCRICAO_TOKEN}"
     pedido = urllib.request.Request(config.TRANSCRICAO_URL, data=corpo, headers=cabecalhos, method="POST")
-    with urllib.request.urlopen(pedido, timeout=TIMEOUT) as resp:  # noqa: S310 (URL fixa da configuração)
+    with urllib.request.urlopen(pedido, timeout=timeout) as resp:  # noqa: S310 (URL fixa da configuração)
         return str(json.load(resp).get("text", "")).strip()
 
 
@@ -66,6 +82,7 @@ def transcrever_audios(ids: list[str]) -> str:
         return f"No máximo {MAX_IDS} áudios por vez."
     linhas = []
     with _db() as conn:
+        prontas = _tem_transcricoes(conn)
         for id_ in ids:
             if not _ID.match(id_):
                 linhas.append(f"#{id_}: id inválido.")
@@ -79,12 +96,17 @@ def transcrever_audios(ids: list[str]) -> str:
                 linhas.append(f"#{id_}: não é uma mensagem de voz gravada.")
                 continue
             cab = f"#{id_} [{_fmt_ts(r['timestamp'])}] {r['chat_name'] or _e164(r['chat_jid'])} | {r['sender']}"
+            if prontas and (t := conn.execute(
+                "SELECT texto FROM transcricoes WHERE chat_jid = ? AND id = ?", (r["chat_jid"], id_)
+            ).fetchone()):
+                linhas.append(f"{cab}: {t['texto'].replace(chr(10), ' ⏎ ') or '(sem fala)'}")
+                continue
             caminho = os.path.join(config.AUDIOS_DIR, f"{id_}.ogg")
             if not os.path.isfile(caminho):
                 linhas.append(f"{cab}: áudio não baixado (a ponte guarda só os recentes, com -audios).")
                 continue
             try:
-                texto = _transcrever(caminho, f"{id_}.ogg")
+                texto = _transcrever(caminho, f"{id_}.ogg", r["text"])
             except (OSError, ValueError, urllib.error.URLError) as erro:
                 # O log diz só o tipo do erro, nunca o conteúdo do áudio.
                 print(f"transcrição falhou: {type(erro).__name__}", file=sys.stderr)

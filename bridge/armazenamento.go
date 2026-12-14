@@ -27,6 +27,13 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS idx_messages_chat_ts ON messages(chat_jid, timestamp);
 CREATE INDEX IF NOT EXISTS idx_messages_ts ON messages(timestamp);
+-- Transcrição das mensagens de voz (opção -transcricao). Tabela à parte: chats e messages não mudam.
+CREATE TABLE IF NOT EXISTS transcricoes (
+	chat_jid TEXT NOT NULL,
+	id       TEXT NOT NULL,
+	texto    TEXT NOT NULL,
+	PRIMARY KEY (chat_jid, id)
+);
 `
 
 func (b *bridge) store(chat types.JID, id, sender string, fromMe bool, ts time.Time, kind, text, name string) {

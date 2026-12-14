@@ -96,14 +96,38 @@ def _resolver_contato(conn: sqlite3.Connection, contato: str) -> list[sqlite3.Ro
     ).fetchall()
 
 
-def _audio(r: sqlite3.Row) -> str:
-    """Marca de um áudio: duração (gravada pelas pontes novas) e, com transcrição ligada, o id."""
+def _tem_transcricoes(conn: sqlite3.Connection) -> bool:
+    """A ponte com -transcricao cria a tabela transcricoes; bancos antigos não a têm."""
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'transcricoes'").fetchone() is not None
+
+
+def _com_transcricao(conn: sqlite3.Connection, rows: list) -> list:
+    """Junta às mensagens de voz o texto transcrito pela ponte, se houver."""
+    if not any(r["kind"] == "áudio" for r in rows) or not _tem_transcricoes(conn):
+        return rows
+    saida = []
+    for r in rows:
+        d = dict(r)
+        if r["kind"] == "áudio":
+            t = conn.execute(
+                "SELECT texto FROM transcricoes WHERE chat_jid = ? AND id = ?", (r["chat_jid"], r["id"])
+            ).fetchone()
+            d["transcricao"] = t["texto"] if t else None
+        saida.append(d)
+    return saida
+
+
+def _audio(r) -> str:
+    """Áudio: duração (pontes novas) e o texto transcrito; sem texto e com transcrição sob demanda, o id."""
     texto = r["text"] or ""
     duracao = f" {texto}" if texto[:1].isdigit() else ""
+    transcricao = r["transcricao"] if "transcricao" in r.keys() else None
+    if transcricao is not None:
+        return f"[áudio{duracao}] " + (transcricao.replace("\n", " ⏎ ") or "(sem fala)")
     return f"[áudio{duracao} #{r['id']}]" if config.TRANSCRICAO_URL else f"[áudio{duracao}]"
 
 
-def _linha(r: sqlite3.Row, com_contato: bool = False) -> str:
+def _linha(r, com_contato: bool = False) -> str:
     if r["kind"] == "áudio":
         texto, tipo = "", _audio(r)
     else:

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import telefone
 from app import SO_LEITURA, _mascarado, mcp
-from banco import _conversas_do_telefone, como_like, _db, _e164, _filtro_numero, _fmt_ts, _linha
+from banco import _com_transcricao, _conversas_do_telefone, como_like, _db, _e164, _filtro_numero, _fmt_ts, _linha
 from config import MAX_LINHAS
 
 
@@ -54,7 +54,7 @@ def buscar_conversa_por_telefone(telefones: list[str], mensagens: int = 0) -> st
                         "SELECT *, ? AS chat_name FROM messages WHERE chat_jid = ? ORDER BY timestamp DESC LIMIT ?",
                         (c["name"], c["jid"], mensagens),
                     ).fetchall()
-                    linha += "".join(f"\n    {_linha(r)}" for r in reversed(rows))
+                    linha += "".join(f"\n    {_linha(r)}" for r in _com_transcricao(conn, list(reversed(rows))))
                 blocos.append(linha)
     return "\n".join(blocos)
 

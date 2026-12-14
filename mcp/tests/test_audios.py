@@ -122,3 +122,32 @@ def test_stdio_responde_initialize(server):
     primeira = proc.stdout.splitlines()[0]
     resposta = json.loads(primeira)
     assert resposta["id"] == 1 and "WhatsApp teste" in resposta["result"]["serverInfo"]["name"]
+
+
+def test_timeout_proporcional_a_duracao(server, monkeypatch):
+    import config
+    import ferramentas_audios as fa
+
+    monkeypatch.setattr(config, "TRANSCRICAO_TIMEOUT", 120)
+    assert fa._duracao("1:42", 0) == 102
+    assert fa._duracao("[mensagem de voz, não transcrita]", 600_000) == 300  # estimativa pelo tamanho
+    assert fa._timeout(10) == 120  # áudio curto: vale o mínimo
+    assert fa._timeout(300) == 930  # 5 min de áudio: 3 s por segundo + 30
+    monkeypatch.setattr(config, "TRANSCRICAO_TIMEOUT", 1000)
+    assert fa._timeout(300) == 1000
+
+
+def test_transcricao_da_ponte_aparece_na_conversa_e_na_busca(server):
+    conversa = server.ler_conversa("Fiador Antigo")
+    assert "[áudio 12:05] Sobre a vistoria do apartamento" in conversa
+    assert "529.982.247-25" not in conversa and "***.982.247-**" in conversa
+    busca = server.buscar_mensagens("vistoria")
+    assert "Fiador Antigo" in busca and "[áudio 12:05] Sobre a vistoria" in busca
+    # A busca em texto comum continua funcionando.
+    assert "reajuste" in server.buscar_mensagens("reajuste")
+
+
+def test_transcrever_usa_texto_da_ponte_sem_chamar_servico(server, transcritor):
+    saida = server.transcrever_audios(["AUDIO3"])
+    assert "Sobre a vistoria" in saida and "529.982.247-25" not in saida
+    assert not transcritor

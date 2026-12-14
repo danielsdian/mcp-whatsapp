@@ -69,7 +69,7 @@ func (b *bridge) saveMessage(m *events.Message) {
 	}
 	b.store(chat, m.Info.ID, sender, m.Info.IsFromMe, m.Info.Timestamp, kind, text, chatName)
 	if kind == "áudio" {
-		b.enfileirarAudio(m.Message, m.Info.ID, m.Info.Timestamp)
+		b.enfileirarAudio(m.Message, chat.String(), m.Info.ID, m.Info.Timestamp)
 	}
 }
 

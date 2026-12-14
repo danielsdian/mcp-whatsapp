@@ -24,6 +24,7 @@ Variáveis de ambiente:
   WA_TRANSCRICAO_URL     endpoint /v1/audio/transcriptions; sem ele, não há transcrição
   WA_TRANSCRICAO_TOKEN   chave Bearer do serviço de transcrição (opcional)
   WA_TRANSCRICAO_MODELO  modelo pedido ao serviço (padrão whisper-1)
+  WA_TRANSCRICAO_TIMEOUT espera mínima em segundos (padrão 120; +3 s por segundo de áudio)
   WA_MCP_HOST    domínio público do conector (ex.: mcp.exemplo.com.br)
   WA_MCP_PORT    porta local (padrão 8765)
   WA_MCP_BIND    interface de escuta (padrão 127.0.0.1; 0.0.0.0 em contêiner)

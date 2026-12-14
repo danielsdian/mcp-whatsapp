@@ -57,6 +57,7 @@ wa-bridge -data /data -nome "Nome do aparelho" -eu Rótulo [-grupos] [-ignore 55
 | `-grupos` | Também grava conversas em grupo (padrão: só conversas 1:1) |
 | `-ignore` | Números que não devem ser gravados, separados por vírgula |
 | `-audios N` | Baixa as mensagens de voz dos últimos N dias para `<data>/audios/<id>.ogg` e apaga as mais velhas, para a [transcrição](#️-transcrição-de-áudios) (padrão: `0`, não baixa) |
+| `-transcricao URL` | Transcreve em segundo plano os áudios baixados (exige `-audios`), num serviço compatível com `/v1/audio/transcriptions`; chave opcional em `WA_TRANSCRICAO_TOKEN`. `-transcricao-modelo` escolhe o modelo (padrão `whisper-1`) |
 | `-telefone` | Vincula por código de 8 letras digitado no celular; sem esta opção, mostra um QR code |
 
 Canais, status e listas de transmissão nunca são gravados. Códigos de saída: `2` = desvinculado pelo celular, `3` = vínculo não concluído (o contêiner não deve ficar reiniciando nesses casos).
@@ -87,15 +88,21 @@ docker compose run --rm whatsapp-bridge -data /data -nome "Leitura" -eu Imobilia
 | `WA_TRANSCRICAO_URL` | | Endpoint compatível com `/v1/audio/transcriptions`; sem ele, não há transcrição |
 | `WA_TRANSCRICAO_TOKEN` | | Chave `Bearer` do serviço, se ele exigir |
 | `WA_TRANSCRICAO_MODELO` | `whisper-1` | Modelo pedido ao serviço |
+| `WA_TRANSCRICAO_TIMEOUT` | `120` | Espera mínima, em segundos; áudios longos ganham 3 s por segundo de áudio |
 | `WA_AUDIOS` | `audios/` ao lado do banco | Pasta dos áudios baixados pela ponte |
 
 O endpoint é `/<WA_MCP_TOKEN>/mcp`: diferente dos conectores Node, o segredo **chega** ao contêiner (não use `stripprefix` no proxy). O log do servidor fica em `WARNING` para não gravar a URL. Exemplo completo com Traefik no [DOCKER.md](../../DOCKER.md#whatsapp).
 
 ## 🎙️ Transcrição de áudios
 
-Opcional, em duas partes: a ponte com `-audios 30` baixa as mensagens de voz recebidas e enviadas (as do histórico só se o servidor do WhatsApp ainda as tiver), e o MCP com `WA_TRANSCRICAO_URL` ganha a ferramenta `transcrever_audios`. O Claude só transcreve o que pedir, um áudio de cada vez, e o texto não é guardado: vive só na resposta, com CPF e CNPJ mascarados.
+Opcional. A ponte com `-audios 30` baixa as mensagens de voz recebidas e enviadas (as do histórico só se o servidor do WhatsApp ainda as tiver). Há dois jeitos de transcrever:
 
-O serviço pode ser qualquer um compatível com a API `/v1/audio/transcriptions` da OpenAI. O recomendado é rodar na mesma máquina, para a voz dos clientes não sair dela: o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) com o modelo `small` transcreve português bem numa CPU comum (exemplo no [DOCKER.md](../../DOCKER.md#whatsapp)). Também servem [speaches](https://github.com/speaches-ai/speaches), a OpenAI ou o Groq (`WA_TRANSCRICAO_TOKEN` com a chave), mas aí o áudio sai do seu ambiente: veja o [caso de segurança](../../ASSURANCE_CASE.md#whatsapp).
+- **Na ponte (recomendado, e o único que serve para áudios longos):** com `-transcricao <URL>`, cada áudio baixado vai ao serviço em segundo plano, um por vez, sem limite de duração (a ponte espera 3 s por segundo de áudio). O texto fica na tabela `transcricoes` do banco e aparece nas conversas e nas buscas como `[áudio 12:05] texto`. Ao reiniciar, a ponte retoma os áudios que ficaram sem texto.
+- **No MCP, sob demanda:** com `WA_TRANSCRICAO_URL`, a ferramenta `transcrever_audios` transcreve na hora os áudios que ainda não têm texto. Serve para áudios curtos: um áudio de 10 minutos leva uns 10 minutos numa CPU comum, mais do que o cliente espera por uma ferramenta. Esse texto não é guardado.
+
+Nos dois casos, CPF e CNPJ saem mascarados.
+
+O serviço pode ser qualquer um compatível com a API `/v1/audio/transcriptions` da OpenAI. O recomendado é rodar na mesma máquina, para a voz dos clientes não sair dela: o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) com o modelo `small` transcreve português bem numa CPU comum, perto do tempo real (modelos maiores ficaram mais lentos e cortaram o fim do áudio) (exemplo no [DOCKER.md](../../DOCKER.md#whatsapp)). Também servem [speaches](https://github.com/speaches-ai/speaches), a OpenAI ou o Groq (`WA_TRANSCRICAO_TOKEN` com a chave), mas aí o áudio sai do seu ambiente: veja o [caso de segurança](../../ASSURANCE_CASE.md#whatsapp).
 
 ## 💻 Modo local (Claude Desktop)
 

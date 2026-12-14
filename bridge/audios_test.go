@@ -66,13 +66,13 @@ func TestEnfileirarAudioRespeitaPrazoETamanho(t *testing.T) {
 	msg := func(bytes uint64) *waE2E.Message {
 		return &waE2E.Message{AudioMessage: &waE2E.AudioMessage{FileLength: proto.Uint64(bytes)}}
 	}
-	b.enfileirarAudio(msg(1000), "OK", time.Now())
-	b.enfileirarAudio(msg(1000), "ANTIGO", time.Now().Add(-8*24*time.Hour))
-	b.enfileirarAudio(msg(maxAudioBytes+1), "GRANDE", time.Now())
-	b.enfileirarAudio(&waE2E.Message{Conversation: proto.String("oi")}, "TEXTO", time.Now())
+	b.enfileirarAudio(msg(1000), "5511900000001@s.whatsapp.net", "OK", time.Now())
+	b.enfileirarAudio(msg(1000), "5511900000001@s.whatsapp.net", "ANTIGO", time.Now().Add(-8*24*time.Hour))
+	b.enfileirarAudio(msg(maxAudioBytes+1), "5511900000001@s.whatsapp.net", "GRANDE", time.Now())
+	b.enfileirarAudio(&waE2E.Message{Conversation: proto.String("oi")}, "5511900000001@s.whatsapp.net", "TEXTO", time.Now())
 	if len(b.filaAudios) != 1 || (<-b.filaAudios).id != "OK" {
 		t.Fatal("só o áudio recente e pequeno deveria entrar na fila")
 	}
 	desligado := &bridge{}
-	desligado.enfileirarAudio(msg(1000), "X", time.Now()) // sem -audios: não pode travar nem entrar em pânico
+	desligado.enfileirarAudio(msg(1000), "5511900000001@s.whatsapp.net", "X", time.Now()) // sem -audios: não pode travar nem entrar em pânico
 }

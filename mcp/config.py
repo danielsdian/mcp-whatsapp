@@ -25,6 +25,8 @@ AUDIOS_DIR = os.environ.get("WA_AUDIOS") or os.path.join(os.path.dirname(DB_PATH
 TRANSCRICAO_URL = os.environ.get("WA_TRANSCRICAO_URL", "")
 TRANSCRICAO_TOKEN = os.environ.get("WA_TRANSCRICAO_TOKEN", "")
 TRANSCRICAO_MODELO = os.environ.get("WA_TRANSCRICAO_MODELO", "whisper-1")
+# Espera mínima pela transcrição, em segundos; áudios longos ganham mais (3 s por segundo de áudio).
+TRANSCRICAO_TIMEOUT = int(os.environ.get("WA_TRANSCRICAO_TIMEOUT", "120"))
 
 if TRANSCRICAO_URL and not TRANSCRICAO_URL.startswith(("http://", "https://")):
     sys.exit("WA_TRANSCRICAO_URL precisa começar com http:// ou https://.")

@@ -1,0 +1,103 @@
+{
+  "manifest_version": "0.3",
+  "name": "whatsapp",
+  "display_name": "WhatsApp (somente leitura)",
+  "version": "0.5.0",
+  "description": "Conversas de um número de WhatsApp gravadas pela ponte no seu computador: listar, ler, buscar, pendências e rascunhos de resposta. Não envia mensagens.",
+  "author": {
+    "name": "Colaboradores do mcp-imobiliarias",
+    "url": "https://github.com/danielsdian/mcp-imobiliarias"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/danielsdian/mcp-imobiliarias"
+  },
+  "homepage": "https://github.com/danielsdian/mcp-imobiliarias/tree/main/connectors/whatsapp",
+  "license": "AGPL-3.0-only",
+  "server": {
+    "type": "python",
+    "entry_point": "server/iniciar.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}/server",
+        "--frozen",
+        "--no-dev",
+        "--quiet",
+        "iniciar.py"
+      ],
+      "env": {
+        "WA_MCP_TRANSPORT": "stdio",
+        "WA_DB": "${user_config.banco}",
+        "WA_CONTA": "${user_config.conta}",
+        "WA_EU": "${user_config.eu}",
+        "WA_AUDIOS": "${user_config.audios}",
+        "WA_TRANSCRICAO_URL": "${user_config.transcricao_url}",
+        "WA_TRANSCRICAO_TOKEN": "${user_config.transcricao_token}",
+        "WA_TRANSCRICAO_MODELO": "${user_config.transcricao_modelo}"
+      }
+    }
+  },
+  "tools_generated": true,
+  "keywords": [
+    "whatsapp",
+    "imobiliaria",
+    "somente-leitura"
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ]
+  },
+  "user_config": {
+    "banco": {
+      "type": "file",
+      "title": "Banco da ponte",
+      "description": "messages.db gravado pela ponte (wa-bridge) neste computador.",
+      "required": true
+    },
+    "conta": {
+      "type": "string",
+      "title": "Conta",
+      "description": "trabalho ou pessoal (muda as instruções ao Claude).",
+      "default": "trabalho",
+      "required": false
+    },
+    "eu": {
+      "type": "string",
+      "title": "Seu rótulo",
+      "description": "O mesmo -eu da ponte.",
+      "default": "Eu",
+      "required": false
+    },
+    "audios": {
+      "type": "directory",
+      "title": "Pasta dos áudios",
+      "description": "Vazio = audios/ ao lado do banco.",
+      "required": false
+    },
+    "transcricao_url": {
+      "type": "string",
+      "title": "Serviço de transcrição",
+      "description": "Endpoint /v1/audio/transcriptions. Vazio = sem transcrição.",
+      "required": false
+    },
+    "transcricao_token": {
+      "type": "string",
+      "title": "Chave da transcrição",
+      "description": "Bearer do serviço, se exigir.",
+      "sensitive": true,
+      "required": false
+    },
+    "transcricao_modelo": {
+      "type": "string",
+      "title": "Modelo de transcrição",
+      "description": "Vazio = whisper-1.",
+      "required": false
+    }
+  }
+}

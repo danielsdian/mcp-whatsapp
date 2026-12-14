@@ -107,7 +107,15 @@ O serviço pode ser qualquer um compatível com a API `/v1/audio/transcriptions`
 
 ## 💻 Modo local (Claude Desktop)
 
-Em vez do servidor remoto, o Claude Desktop pode iniciar o MCP no seu computador, pela entrada e saída padrão (stdio). Não há porta, URL nem `WA_MCP_TOKEN`. O MCP precisa enxergar um `messages.db` gravado pela ponte: rode a ponte no mesmo computador (com Docker ou `go build` em `bridge/`) ou leia uma cópia do banco. No `claude_desktop_config.json`, com Docker:
+Em vez do servidor remoto, o Claude Desktop pode iniciar o MCP no seu computador, pela entrada e saída padrão (stdio). Não há porta, URL nem `WA_MCP_TOKEN`. O MCP precisa enxergar um `messages.db` gravado pela ponte: rode a ponte no mesmo computador ou leia uma cópia do banco.
+
+**Extensão `.mcpb` (mais simples).** Cada release traz `whatsapp-<versão>.mcpb` e a ponte compilada (`wa-bridge-<sistema>-<arquitetura>`, com `wa-bridge-sha256.txt`):
+
+1. Instale o [uv](https://docs.astral.sh/uv/getting-started/installation/). Na primeira abertura, a extensão baixa o Python e as dependências, conferidas pelos hashes do `uv.lock`.
+2. Rode a ponte num terminal (no macOS e no Linux, antes `chmod +x` no arquivo), por exemplo `./wa-bridge-darwin-arm64 -data ~/whatsapp -nome "Leitura" -eu Eu -telefone 5511XXXXXXXXX` para vincular, e depois sem `-telefone`, deixando-a aberta (ou como serviço). No macOS, libere o binário em **Ajustes > Privacidade e Segurança** na primeira vez.
+3. Dê dois cliques no `.mcpb` e escolha o `messages.db` da pasta `-data`. A ponte fica fora da extensão: ela precisa ficar ligada mesmo com o Claude fechado, e duas pontes na mesma sessão corrompem o vínculo.
+
+**Configuração manual.** No `claude_desktop_config.json`, com Docker:
 
 ```json
 {

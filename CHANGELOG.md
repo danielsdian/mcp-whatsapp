@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.4.0...whatsapp-v0.5.0) (2026-12-14)
+
+
+### Adicionado
+
+* **whatsapp:** transcrição de áudios longos na ponte e espera proporcional ([#46](https://github.com/danielsdian/mcp-imobiliarias/issues/46)) ([5c59b35](https://github.com/danielsdian/mcp-imobiliarias/commit/5c59b35f9079a4b77f85733bb6ca1412a36a3f94ff78cbf7ede386d68a5a652f))
+
 ## [0.4.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.3.0...whatsapp-v0.4.0) (2026-12-14)
 
 

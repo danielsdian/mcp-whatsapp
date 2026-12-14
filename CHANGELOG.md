@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.6.1...whatsapp-v0.6.2) (2026-12-14)
+
+
+### Corrigido
+
+* **whatsapp:** tira pip, setuptools, wheel e ensurepip da imagem do MCP ([#59](https://github.com/danielsdian/mcp-imobiliarias/issues/59)) ([98d023d](https://github.com/danielsdian/mcp-imobiliarias/commit/98d023db563814f002b65a575663d9ea2e7934ac1658f0fb0dffb06bf6fcf35a))
+
 ## [0.6.1](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.6.0...whatsapp-v0.6.1) (2026-12-14)
 
 

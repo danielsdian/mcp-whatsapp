@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 """OAuth 2.1 do MCP remoto: configuração, verificação do JWT e o 401/metadados no HTTP."""
 
 import time

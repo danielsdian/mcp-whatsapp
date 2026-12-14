@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 """Valida a máscara e os telefones contra os casos compartilhados com o núcleo TypeScript."""
 
 import json

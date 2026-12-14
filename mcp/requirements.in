@@ -4,3 +4,5 @@ mcp>=2.3,<3
 pyjwt[crypto]>=2.10,<3
 # Fuso horário (America/Sao_Paulo) na imagem slim.
 tzdata
+# Substitui o setuptools vulnerável da imagem base (CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w).
+setuptools>=84.1.0

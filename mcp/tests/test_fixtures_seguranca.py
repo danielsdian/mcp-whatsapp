@@ -26,3 +26,13 @@ def test_telefones(caso):
     assert (tel.e164 is None) == caso["semDdd"]
     if caso["semDdd"]:
         assert tel.sufixo == caso["entrada"].replace("-", "")[-8:]
+
+
+@pytest.mark.parametrize("entrada", FIXTURES["telefones_nao_geograficos"])
+def test_telefones_nao_geograficos(entrada):
+    assert telefone.interpretar(entrada) is None
+
+
+@pytest.mark.parametrize("caso", FIXTURES["telefones_separados"], ids=lambda c: c["entrada"])
+def test_telefones_separados(caso):
+    assert telefone.separar(caso["entrada"]) == caso["partes"]

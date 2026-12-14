@@ -25,7 +25,9 @@ _DDDS = {
     71, 73, 74, 75, 77, 79, 81, 82, 83, 84, 85, 86, 87, 88, 89,
     91, 92, 93, 94, 95, 96, 97, 98, 99,
 }
-_SEPARADORES = re.compile(r"[,;/|\n]+|\s+(?:ou|e)\s+", re.I)
+_SEPARADORES = re.compile(r"[,;/|\r\n]+|\s+(?:ou|e)\s+", re.I)
+# Prefixos não geográficos (0800, 0300, 0500, 0900): não têm DDD nem E.164.
+_NAO_GEOGRAFICO = re.compile(r"^0[3589]00")
 
 
 @dataclass(frozen=True)
@@ -83,6 +85,8 @@ def interpretar(entrada: str) -> Telefone | None:
         else:
             formas = []
         return Telefone(entrada, "+" + formas[0], tuple(formas)) if formas else None
+    if _NAO_GEOGRAFICO.match(digitos):
+        return None  # 0800 e afins não são DDD 80 nem têm conta no WhatsApp
     # Zero de discagem (0 11 ...) e código de operadora (0 15 11 ...).
     if digitos.startswith("0"):
         digitos = digitos[1:]

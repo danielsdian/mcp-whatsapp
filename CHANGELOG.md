@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.3](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.6.2...whatsapp-v0.6.3) (2026-12-14)
+
+
+### Corrigido
+
+* **core:** mascara o CNPJ alfanumérico em texto livre e em campos de documento ([#79](https://github.com/danielsdian/mcp-imobiliarias/issues/79)) ([549e5a3](https://github.com/danielsdian/mcp-imobiliarias/commit/549e5a3c7e469b5dc013ed6be15519899415b5542fcb3a70fc150c3d2d327bbf))
+
 ## [0.6.2](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.6.1...whatsapp-v0.6.2) (2026-12-14)
 
 

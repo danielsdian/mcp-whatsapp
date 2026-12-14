@@ -12,8 +12,9 @@ import os
 import re
 
 _CPF_FMT = re.compile(r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)")
-_CNPJ_FMT = re.compile(r"(?<!\d)\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}(?!\d)")
-_RAW_14 = re.compile(r"(?<!\d)\d{14}(?!\d)")
+# CNPJ numérico ou alfanumérico (formato novo de 2026: 12 letras maiúsculas ou dígitos + 2 dígitos).
+_CNPJ_FMT = re.compile(r"(?<![0-9A-Z])[0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}/[0-9A-Z]{4}-\d{2}(?![0-9A-Z])")
+_RAW_14 = re.compile(r"(?<![0-9A-Z])[0-9A-Z]{12}\d{2}(?![0-9A-Z])")
 _RAW_11 = re.compile(r"(?<!\d)\d{11}(?!\d)")
 
 
@@ -37,14 +38,19 @@ def cpf_valido(texto: str) -> bool:
     return calc(9) == int(d[9]) and calc(10) == int(d[10])
 
 
+def _alfanumerico(texto: str) -> str:
+    return re.sub(r"[^0-9A-Z]", "", texto.upper())
+
+
 def cnpj_valido(texto: str) -> bool:
-    d = _digitos(texto)
-    if len(d) != 14 or _repetido(d):
+    """Valor de cada caractere = código ASCII - 48 (A = 17), o que mantém o CNPJ numérico igual."""
+    d = _alfanumerico(texto)
+    if not re.fullmatch(r"[0-9A-Z]{12}\d{2}", d) or _repetido(d):
         return False
 
     def calc(n: int) -> int:
         pesos = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] if n == 12 else [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
-        r = sum(int(d[i]) * pesos[i] for i in range(n)) % 11
+        r = sum((ord(d[i]) - 48) * pesos[i] for i in range(n)) % 11
         return 0 if r < 2 else 11 - r
 
     return calc(12) == int(d[12]) and calc(13) == int(d[13])
@@ -56,7 +62,7 @@ def mascarar_cpf(texto: str) -> str:
 
 
 def mascarar_cnpj(texto: str) -> str:
-    d = _digitos(texto)
+    d = _alfanumerico(texto)
     return f"**.***.{d[5:8]}/{d[8:12]}-**"
 
 

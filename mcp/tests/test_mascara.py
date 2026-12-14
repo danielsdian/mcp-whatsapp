@@ -26,3 +26,13 @@ def test_validadores():
 
 def test_texto_vazio():
     assert mascarar_documentos("") == ""
+
+
+def test_cnpj_alfanumerico():
+    # Exemplo oficial do CNPJ alfanumérico (Receita Federal).
+    assert cnpj_valido("12.ABC.345/01DE-35") and cnpj_valido("12ABC34501DE35")
+    assert not cnpj_valido("12ABC34501DE36")
+    assert mascarar_documentos("CNPJ 12.ABC.345/01DE-35 do locador") == "CNPJ **.***.345/01DE-** do locador"
+    assert mascarar_documentos("doc 12ABC34501DE35.") == "doc **.***.345/01DE-**."
+    assert mascarar_documentos("pedido 12ABC34501DE36") == "pedido 12ABC34501DE36"
+    assert mascarar_documentos("11.444.777/0001-61") == "**.***.777/0001-**"

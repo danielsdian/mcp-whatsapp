@@ -8,7 +8,7 @@ from datetime import datetime
 from urllib.parse import quote
 
 from app import SO_LEITURA, _mascarado, mcp
-from banco import _db, _e164, _fmt_ts, _linha, _numero, _resolver_contato
+from banco import _audio, _db, _e164, _fmt_ts, _linha, _numero, _resolver_contato
 from config import TZ
 from mascara import mascarar_documentos
 
@@ -38,7 +38,7 @@ def conversas_sem_resposta(dias: int = 7, limite: int = 30) -> str:
     agora = int(datetime.now(TZ).timestamp())
     desde = agora - dias * 86400
     sql = """
-        SELECT c.jid, c.name, m.timestamp, m.kind, m.text,
+        SELECT c.jid, c.name, m.id, m.timestamp, m.kind, m.text,
           (SELECT COUNT(*) FROM messages x WHERE x.chat_jid = c.jid AND x.from_me = 0 AND x.timestamp >
              COALESCE((SELECT MAX(y.timestamp) FROM messages y WHERE y.chat_jid = c.jid AND y.from_me = 1), 0)) AS pendentes
         FROM chats c
@@ -59,6 +59,8 @@ def conversas_sem_resposta(dias: int = 7, limite: int = 30) -> str:
         if len(texto) > 200:
             texto = texto[:200] + "…"
         tipo = "" if r["kind"] == "texto" else f"[{r['kind']}] "
+        if r["kind"] == "áudio":
+            texto, tipo = "", _audio(r)
         linhas.append(
             f"{r['name'] or '(sem nome)'} | {_e164(r['jid'])} | esperando há {_tempo(agora - r['timestamp'])} | "
             f"{r['pendentes']} mensagem(ns) sem resposta | última ({_fmt_ts(r['timestamp'])}): {tipo}{texto}"

@@ -24,7 +24,7 @@ func TestDescribe(t *testing.T) {
 		{"texto", &waE2E.Message{Conversation: proto.String("oi")}, "texto", "oi"},
 		{"estendido", &waE2E.Message{ExtendedTextMessage: &waE2E.ExtendedTextMessage{Text: proto.String("link")}}, "texto", "link"},
 		{"imagem", &waE2E.Message{ImageMessage: &waE2E.ImageMessage{Caption: proto.String("foto")}}, "imagem", "foto"},
-		{"audio", &waE2E.Message{AudioMessage: &waE2E.AudioMessage{}}, "áudio", "[mensagem de voz, não transcrita]"},
+		{"audio", &waE2E.Message{AudioMessage: &waE2E.AudioMessage{Seconds: proto.Uint32(102)}}, "áudio", "1:42"},
 		{"temporaria", &waE2E.Message{EphemeralMessage: &waE2E.FutureProofMessage{Message: &waE2E.Message{Conversation: proto.String("x")}}}, "texto", "x"},
 	}
 	for _, c := range cases {

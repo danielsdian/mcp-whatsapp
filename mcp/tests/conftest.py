@@ -35,9 +35,18 @@ def server(tmp_path_factory):
             ("m3", "5511900000002@s.whatsapp.net", "Proprietária Teste", 0, agora - 100, "texto", "CNPJ 11444777000161, conta para repasse"),
             ("m4", "5511900000002@s.whatsapp.net", "Proprietária Teste", 0, agora - 50, "imagem", None),
             ("m5", "552190000003@s.whatsapp.net", "Fiador Antigo", 0, agora - 20, "texto", "Sou fiador, CPF 52998224725"),
+            # Áudios: um com duração (ponte nova, arquivo baixado) e um antigo, sem arquivo.
+            ("AUDIO1", "5511900000001@s.whatsapp.net", "Eu", 1, agora - 3400, "áudio", "1:42"),
+            ("AUDIO2", "5511900000001@s.whatsapp.net", "Eu", 1, agora - 3300, "áudio", "[mensagem de voz, não transcrita]"),
         ]
         conn.executemany("INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)", msgs)
-    os.environ.update(WA_DB=str(db), WA_MCP_TOKEN="t" * 40, WA_CONTA="teste", WA_EU="Eu")
+    audios = db.parent / "audios"
+    audios.mkdir()
+    (audios / "AUDIO1.ogg").write_bytes(b"OggS-audio-de-teste")
+    os.environ.update(
+        WA_DB=str(db), WA_MCP_TOKEN="t" * 40, WA_CONTA="teste", WA_EU="Eu",
+        WA_TRANSCRICAO_URL="http://127.0.0.1:9/v1/audio/transcriptions",  # trocado nos testes por um servidor falso
+    )
     import server as srv
 
     return srv

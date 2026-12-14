@@ -68,6 +68,9 @@ func (b *bridge) saveMessage(m *events.Message) {
 		chatName = b.contactName(chat, m.Info.IsFromMe, m.Info.PushName)
 	}
 	b.store(chat, m.Info.ID, sender, m.Info.IsFromMe, m.Info.Timestamp, kind, text, chatName)
+	if kind == "áudio" {
+		b.enfileirarAudio(m.Message, m.Info.ID, m.Info.Timestamp)
+	}
 }
 
 func (b *bridge) saveHistory(h *events.HistorySync) {

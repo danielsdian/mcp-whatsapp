@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
-"""Configuração lida das variáveis de ambiente (veja a lista em server.py)."""
+"""Configuração lida das variáveis de ambiente e da linha de comando (veja a lista em server.py)."""
 
 from __future__ import annotations
 
@@ -12,12 +12,24 @@ CONTA = os.environ.get("WA_CONTA", "trabalho")
 EU = os.environ.get("WA_EU", "Eu")
 DB_PATH = os.environ.get("WA_DB", f"/var/lib/wa-bridge/{CONTA}/messages.db")
 TOKEN = os.environ.get("WA_MCP_TOKEN", "")
+# Modo local (stdio): o Claude Desktop inicia o servidor no computador; sem porta, sem segredo na URL.
+STDIO = "--stdio" in sys.argv[1:] or os.environ.get("WA_MCP_TRANSPORT", "").lower() == "stdio"
 PUBLIC_HOST = os.environ.get("WA_MCP_HOST", "")
 PORT = int(os.environ.get("WA_MCP_PORT", "8765"))
 TZ = ZoneInfo("America/Sao_Paulo")
 MAX_LINHAS = 2000
 
-if len(TOKEN) < 32:
+# Transcrição de áudios (opcional): endpoint compatível com /v1/audio/transcriptions
+# (whisper.cpp, speaches, OpenAI...). Sem URL, a ferramenta não é registrada.
+AUDIOS_DIR = os.environ.get("WA_AUDIOS") or os.path.join(os.path.dirname(DB_PATH), "audios")
+TRANSCRICAO_URL = os.environ.get("WA_TRANSCRICAO_URL", "")
+TRANSCRICAO_TOKEN = os.environ.get("WA_TRANSCRICAO_TOKEN", "")
+TRANSCRICAO_MODELO = os.environ.get("WA_TRANSCRICAO_MODELO", "whisper-1")
+
+if TRANSCRICAO_URL and not TRANSCRICAO_URL.startswith(("http://", "https://")):
+    sys.exit("WA_TRANSCRICAO_URL precisa começar com http:// ou https://.")
+
+if not STDIO and len(TOKEN) < 32:
     sys.exit("Defina WA_MCP_TOKEN com pelo menos 32 caracteres (ex.: openssl rand -hex 32).")
 
 allowed_hosts = ["127.0.0.1:*", "localhost:*"]

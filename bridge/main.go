@@ -47,6 +47,9 @@ type bridge struct {
 	grupos     bool
 	eu         string
 	nomesGrupo map[string]string
+	audiosDir  string
+	audiosDias int
+	filaAudios chan pedidoAudio
 }
 
 func main() {
@@ -56,6 +59,7 @@ func main() {
 	nome := flag.String("nome", "Leitura", "nome do aparelho em 'Aparelhos conectados'")
 	eu := flag.String("eu", "Eu", "como rotular as mensagens enviadas por você (ex.: Imobiliaria, Fulano)")
 	grupos := flag.Bool("grupos", false, "também gravar conversas em grupo")
+	audios := flag.Int("audios", 0, "baixar as mensagens de voz dos últimos N dias para <data>/audios, para transcrição (0 = não baixar)")
 	telefone := flag.String("telefone", "", "vincular por código: número com DDI e DDD, só dígitos (ex.: 5511900000000)")
 	flag.Parse()
 
@@ -103,6 +107,13 @@ func main() {
 	for _, n := range strings.Split(*ignore, ",") {
 		if n = strings.TrimSpace(n); n != "" {
 			b.ignored[n] = true
+		}
+	}
+
+	if *audios > 0 {
+		if err := b.iniciarAudios(filepath.Join(*dataDir, "audios"), *audios); err != nil {
+			log.Errorf("criando pasta de áudios: %v", err)
+			os.Exit(1)
 		}
 	}
 

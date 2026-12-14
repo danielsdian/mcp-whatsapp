@@ -7,6 +7,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta
 
+import config
 import telefone
 from config import DB_PATH, TZ
 
@@ -95,8 +96,18 @@ def _resolver_contato(conn: sqlite3.Connection, contato: str) -> list[sqlite3.Ro
     ).fetchall()
 
 
+def _audio(r: sqlite3.Row) -> str:
+    """Marca de um áudio: duração (gravada pelas pontes novas) e, com transcrição ligada, o id."""
+    texto = r["text"] or ""
+    duracao = f" {texto}" if texto[:1].isdigit() else ""
+    return f"[áudio{duracao} #{r['id']}]" if config.TRANSCRICAO_URL else f"[áudio{duracao}]"
+
+
 def _linha(r: sqlite3.Row, com_contato: bool = False) -> str:
-    texto = (r["text"] or "").replace("\n", " ⏎ ")
-    tipo = "" if r["kind"] == "texto" else f"[{r['kind']}] "
+    if r["kind"] == "áudio":
+        texto, tipo = "", _audio(r)
+    else:
+        texto = (r["text"] or "").replace("\n", " ⏎ ")
+        tipo = "" if r["kind"] == "texto" else f"[{r['kind']}] "
     prefixo = f"{r['chat_name'] or _e164(r['chat_jid'])} | " if com_contato else ""
     return f"[{_fmt_ts(r['timestamp'])}] {prefixo}{r['sender']}: {tipo}{texto}"

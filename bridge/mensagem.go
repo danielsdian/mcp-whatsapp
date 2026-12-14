@@ -4,13 +4,19 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 
 	"go.mau.fi/whatsmeow/proto/waE2E"
 )
 
-// describe devolve o tipo e o texto legível de uma mensagem. Mídia não é baixada:
-// grava-se só a legenda e o nome do arquivo.
+// duracao formata a duração de um áudio (ex.: 0:42); o texto do áudio fica com o MCP, que transcreve sob demanda.
+func duracao(segundos uint32) string {
+	return fmt.Sprintf("%d:%02d", segundos/60, segundos%60)
+}
+
+// describe devolve o tipo e o texto legível de uma mensagem. Mídia não é baixada aqui:
+// grava-se a legenda, o nome do arquivo ou a duração do áudio.
 func describe(msg *waE2E.Message) (kind, text string) {
 	if msg == nil {
 		return "", ""
@@ -35,7 +41,7 @@ func describe(msg *waE2E.Message) (kind, text string) {
 	case msg.GetVideoMessage() != nil:
 		return "vídeo", msg.GetVideoMessage().GetCaption()
 	case msg.GetAudioMessage() != nil:
-		return "áudio", "[mensagem de voz, não transcrita]"
+		return "áudio", duracao(msg.GetAudioMessage().GetSeconds())
 	case msg.GetDocumentMessage() != nil:
 		d := msg.GetDocumentMessage()
 		return "documento", strings.TrimSpace(d.GetFileName() + " " + d.GetCaption())

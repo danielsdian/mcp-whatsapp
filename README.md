@@ -1,13 +1,13 @@
 # 💬 Conector MCP: WhatsApp
 
-Dá ao Claude acesso **somente leitura** às conversas de um número de WhatsApp: listar conversas, ler uma conversa, buscar por termo e ver as mensagens recentes. Útil para achar o que um inquilino ou proprietário combinou, resumir o dia ou levantar pendências.
+Dá ao Claude acesso **somente leitura** às conversas de um número de WhatsApp: listar conversas, ler uma conversa, buscar por termo, ver as mensagens recentes e, opcionalmente, transcrever mensagens de voz. Roda como servidor remoto ou, no Claude Desktop, no seu computador. Útil para achar o que um inquilino ou proprietário combinou, resumir o dia ou levantar pendências.
 
 São duas peças, uma dupla por número (conta):
 
 | Peça | Linguagem | O que faz | Imagem |
 | :---- | :---- | :---- | :---- |
 | `bridge/` | Go ([whatsmeow](https://github.com/tulir/whatsmeow)) | Vincula-se ao número como **aparelho conectado** (como o WhatsApp Web) e só **grava** as mensagens num SQLite | `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge` |
-| `mcp/` | Python ([SDK MCP](https://github.com/modelcontextprotocol/python-sdk)) | Servidor MCP (Streamable HTTP) que **lê** esse banco, aberto em modo somente leitura | `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp` |
+| `mcp/` | Python ([SDK MCP](https://github.com/modelcontextprotocol/python-sdk)) | Servidor MCP (Streamable HTTP, ou stdio no modo local) que **lê** esse banco, aberto em modo somente leitura | `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp` |
 
 > **Aviso:** o WhatsApp não tem API oficial para ler conversas de um número comum. A ponte usa o protocolo do WhatsApp Web, o que **viola os Termos de Serviço** e traz risco de **banimento do número**. Use por sua conta e risco, de preferência num número que você possa perder.
 
@@ -23,8 +23,9 @@ São duas peças, uma dupla por número (conta):
 | `mensagens_recentes` | Todas as mensagens das últimas N horas, de todas as conversas |
 | `conversas_sem_resposta` | Conversas em que a última mensagem é do contato: há quanto tempo a pessoa espera, quantas mensagens mandou e a última delas |
 | `preparar_resposta` | Rascunho de resposta com um link `wa.me` que abre a conversa com o texto preenchido. **Não envia**: você revisa e aperta enviar |
+| `transcrever_audios` | Texto de até 10 mensagens de voz, pelos ids que as conversas mostram (`[áudio 1:42 #id]`). Só existe com a [transcrição](#️-transcrição-de-áudios) ligada |
 
-Datas em `AAAA-MM-DD` ou `DD/MM/AAAA`; horários em `America/Sao_Paulo`. Todas as ferramentas são marcadas como somente leitura (`readOnlyHint`).
+Datas em `AAAA-MM-DD` ou `DD/MM/AAAA`; horários em `America/Sao_Paulo`. Todas as ferramentas são marcadas como somente leitura (`readOnlyHint`); `transcrever_audios` também como `openWorldHint`, porque envia o áudio ao serviço de transcrição.
 
 ### Responder com rascunhos
 
@@ -32,7 +33,7 @@ O conector não envia mensagens. Para responder, o Claude redige o texto e chama
 
 ### Cruzar com o ERP
 
-O WhatsApp guarda cada conversa pelo número com DDI, e contas antigas ainda aparecem sem o nono dígito do celular. Cadastros como o do ERP trazem o telefone em formatos variados (`(11) 90000-0001`, `0xx11 9000-0001`, `+55 11 90000-0001`, vários no mesmo campo). As ferramentas normalizam tudo para [E.164](https://pt.wikipedia.org/wiki/E.164) e tentam as duas formas do celular (`mcp/telefone.py`). O Claude usa os dois conectores juntos: lista as pessoas no ERP e passa os telefones para `buscar_conversa_por_telefone`, ou compara a lista de `listar_contatos` com o cadastro. O conector do WhatsApp não chama o ERP. Número sem DDD é buscado pelos 8 dígitos finais e pode achar mais de uma conversa. Áudios aparecem como `[mensagem de voz, não transcrita]`; imagens, vídeos e documentos aparecem com a legenda ou o nome do arquivo.
+O WhatsApp guarda cada conversa pelo número com DDI, e contas antigas ainda aparecem sem o nono dígito do celular. Cadastros como o do ERP trazem o telefone em formatos variados (`(11) 90000-0001`, `0xx11 9000-0001`, `+55 11 90000-0001`, vários no mesmo campo). As ferramentas normalizam tudo para [E.164](https://pt.wikipedia.org/wiki/E.164) e tentam as duas formas do celular (`mcp/telefone.py`). O Claude usa os dois conectores juntos: lista as pessoas no ERP e passa os telefones para `buscar_conversa_por_telefone`, ou compara a lista de `listar_contatos` com o cadastro. O conector do WhatsApp não chama o ERP. Número sem DDD é buscado pelos 8 dígitos finais e pode achar mais de uma conversa. Áudios aparecem como `[áudio 1:42]` (com `#id` se a transcrição estiver ligada); imagens, vídeos e documentos aparecem com a legenda ou o nome do arquivo.
 
 ## 🔒 Somente leitura e LGPD
 
@@ -55,6 +56,7 @@ wa-bridge -data /data -nome "Nome do aparelho" -eu Rótulo [-grupos] [-ignore 55
 | `-eu` | Rótulo das mensagens enviadas pelo dono da conta |
 | `-grupos` | Também grava conversas em grupo (padrão: só conversas 1:1) |
 | `-ignore` | Números que não devem ser gravados, separados por vírgula |
+| `-audios N` | Baixa as mensagens de voz dos últimos N dias para `<data>/audios/<id>.ogg` e apaga as mais velhas, para a [transcrição](#️-transcrição-de-áudios) (padrão: `0`, não baixa) |
 | `-telefone` | Vincula por código de 8 letras digitado no celular; sem esta opção, mostra um QR code |
 
 Canais, status e listas de transmissão nunca são gravados. Códigos de saída: `2` = desvinculado pelo celular, `3` = vínculo não concluído (o contêiner não deve ficar reiniciando nesses casos).
@@ -81,8 +83,38 @@ docker compose run --rm whatsapp-bridge -data /data -nome "Leitura" -eu Imobilia
 | `WA_MCP_PORT` | `8765` | Porta HTTP |
 | `WA_MCP_BIND` | `127.0.0.1` (`0.0.0.0` na imagem) | Interface de escuta |
 | `MCP_MASK_SENSITIVE` | `true` | `false` desliga a máscara de CPF/CNPJ |
+| `WA_MCP_TRANSPORT` | | `stdio` liga o [modo local](#-modo-local-claude-desktop) (o mesmo que `--stdio`) |
+| `WA_TRANSCRICAO_URL` | | Endpoint compatível com `/v1/audio/transcriptions`; sem ele, não há transcrição |
+| `WA_TRANSCRICAO_TOKEN` | | Chave `Bearer` do serviço, se ele exigir |
+| `WA_TRANSCRICAO_MODELO` | `whisper-1` | Modelo pedido ao serviço |
+| `WA_AUDIOS` | `audios/` ao lado do banco | Pasta dos áudios baixados pela ponte |
 
 O endpoint é `/<WA_MCP_TOKEN>/mcp`: diferente dos conectores Node, o segredo **chega** ao contêiner (não use `stripprefix` no proxy). O log do servidor fica em `WARNING` para não gravar a URL. Exemplo completo com Traefik no [DOCKER.md](../../DOCKER.md#whatsapp).
+
+## 🎙️ Transcrição de áudios
+
+Opcional, em duas partes: a ponte com `-audios 30` baixa as mensagens de voz recebidas e enviadas (as do histórico só se o servidor do WhatsApp ainda as tiver), e o MCP com `WA_TRANSCRICAO_URL` ganha a ferramenta `transcrever_audios`. O Claude só transcreve o que pedir, um áudio de cada vez, e o texto não é guardado: vive só na resposta, com CPF e CNPJ mascarados.
+
+O serviço pode ser qualquer um compatível com a API `/v1/audio/transcriptions` da OpenAI. O recomendado é rodar na mesma máquina, para a voz dos clientes não sair dela: o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) com o modelo `small` transcreve português bem numa CPU comum (exemplo no [DOCKER.md](../../DOCKER.md#whatsapp)). Também servem [speaches](https://github.com/speaches-ai/speaches), a OpenAI ou o Groq (`WA_TRANSCRICAO_TOKEN` com a chave), mas aí o áudio sai do seu ambiente: veja o [caso de segurança](../../ASSURANCE_CASE.md#whatsapp).
+
+## 💻 Modo local (Claude Desktop)
+
+Em vez do servidor remoto, o Claude Desktop pode iniciar o MCP no seu computador, pela entrada e saída padrão (stdio). Não há porta, URL nem `WA_MCP_TOKEN`. O MCP precisa enxergar um `messages.db` gravado pela ponte: rode a ponte no mesmo computador (com Docker ou `go build` em `bridge/`) ou leia uma cópia do banco. No `claude_desktop_config.json`, com Docker:
+
+```json
+{
+  "mcpServers": {
+    "whatsapp": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--read-only", "-v", "/caminho/da/pasta/whatsapp:/data:ro",
+               "-e", "WA_MCP_TRANSPORT=stdio", "-e", "WA_DB=/data/messages.db", "-e", "WA_EU=Eu",
+               "ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:latest"]
+    }
+  }
+}
+```
+
+Ou com Python 3.13+, depois de `pip install --require-hashes --no-deps -r requirements.txt` em `mcp/`: `"command": "python"`, `"args": ["/caminho/do/mcp/server.py", "--stdio"]` e `WA_DB` em `"env"`. Para transcrever, acrescente `WA_TRANSCRICAO_URL` (e `WA_AUDIOS`, se a pasta dos áudios não estiver ao lado do banco).
 
 ## 💾 Backup
 

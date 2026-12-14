@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.5.0...whatsapp-v0.6.0) (2026-12-14)
+
+
+### Adicionado
+
+* limite de chamadas por usuário no HTTP e OAuth 2.1 no MCP do WhatsApp ([#48](https://github.com/danielsdian/mcp-imobiliarias/issues/48)) ([8ff5abe](https://github.com/danielsdian/mcp-imobiliarias/commit/8ff5abee5627c1b5658913566249104031fbb2acd019960ddb1378fd6780164d))
+* **whatsapp:** extensão .mcpb do Claude Desktop e ponte compilada nas releases ([#50](https://github.com/danielsdian/mcp-imobiliarias/issues/50)) ([dfc129e](https://github.com/danielsdian/mcp-imobiliarias/commit/dfc129ef095a87444423d2077168fc9057df329424174a02c18ad5ee51a4250d))
+
 ## [0.5.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.4.0...whatsapp-v0.5.0) (2026-12-14)
 
 

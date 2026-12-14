@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "whatsapp",
   "display_name": "WhatsApp (somente leitura)",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Conversas de um número de WhatsApp gravadas pela ponte no seu computador: listar, ler, buscar, pendências e rascunhos de resposta. Não envia mensagens.",
   "author": {
     "name": "Colaboradores do mcp-imobiliarias",

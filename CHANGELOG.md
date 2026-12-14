@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.2.0...whatsapp-v0.3.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* **erp:** listar_proprietarios, listar_inquilinos, listar_fiadores e listar_corretores viram listar_pessoas com papel; listar_cidades e listar_bairros viram listar_cidades_bairros com tipo; listar_despesas_imoveis_vagos_detalhado vira listar_despesas_imoveis_vagos com detalhado; listar_clientes_inadimplentes e listar_clientes_adimplentes viram listar_clientes_por_situacao com situacao.
+
+### Adicionado
+
+* **erp:** economia de tokens nas ferramentas e nas regras para agentes ([#36](https://github.com/danielsdian/mcp-imobiliarias/issues/36)) ([f99860b](https://github.com/danielsdian/mcp-imobiliarias/commit/f99860b2a104e3e8edcc5a520c3c57577a9ed0979362084db5a6d36ad900caf9))
+
 ## [0.2.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.1.0...whatsapp-v0.2.0) (2026-12-14)
 
 

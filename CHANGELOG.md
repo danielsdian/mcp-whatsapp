@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.3.0...whatsapp-v0.4.0) (2026-12-14)
+
+
+### Adicionado
+
+* **whatsapp:** modo local (stdio) e transcrição de áudios ([#42](https://github.com/danielsdian/mcp-imobiliarias/issues/42)) ([923e26d](https://github.com/danielsdian/mcp-imobiliarias/commit/923e26de23430b964842bb2af8513c8dab5e7908524b5693639edb6f451d5460))
+
 ## [0.3.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.2.0...whatsapp-v0.3.0) (2026-12-14)
 
 

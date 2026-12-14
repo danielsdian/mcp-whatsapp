@@ -16,16 +16,11 @@ MAX_TELEFONES = 50
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
 def buscar_conversa_por_telefone(telefones: list[str], mensagens: int = 0) -> str:
-    """Acha a conversa de cada telefone, em qualquer formato, para cruzar com outro sistema (ex.: o ERP).
+    """Acha a conversa de cada telefone (ex.: do cadastro do ERP), em qualquer formato.
 
-    Use com os telefones do cadastro de pessoas, inquilinos ou proprietários do ERP para saber
-    quem é quem no WhatsApp. Aceita até 50 telefones por chamada, cada um como veio do cadastro:
-    '(11) 90000-0001', '11900000001', '+55 11 90000-0001', '0xx11 90000-0001', com ou sem o
-    nono dígito, ou vários no mesmo campo separados por '/', ',' ou ';'. Sem DDD, busca pelos
-    8 dígitos finais e pode achar mais de uma conversa.
-
-    telefones: lista de telefones (máx. 50).
-    mensagens: quantas mensagens mais recentes de cada conversa achada trazer (0 a 20, padrão 0).
+    telefones: até 50, como vieram do cadastro (com ou sem DDI, DDD ou nono dígito; vários num
+    campo separados por / , ou ;). Sem DDD, busca pelos 8 dígitos finais.
+    mensagens: mensagens recentes de cada conversa achada (0 a 20, padrão 0).
     """
     mensagens = max(0, min(mensagens, 20))
     entradas = [p for t in telefones for p in telefone.separar(t)]
@@ -66,15 +61,11 @@ def buscar_conversa_por_telefone(telefones: list[str], mensagens: int = 0) -> st
 
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
-def listar_contatos(busca: str | None = None, limite: int = 200) -> str:
-    """Lista os contatos com conversa 1:1: nome, telefone em E.164 e no formato nacional.
+def listar_contatos(busca: str | None = None, limite: int = 100) -> str:
+    """Contatos com conversa 1:1: nome e telefone em E.164 e no formato nacional (sem grupos).
 
-    Bom para cruzar em lote com o cadastro de pessoas do ERP: o E.164 (+5511900000001) já vem
-    com o nono dígito, no mesmo formato que buscar_conversa_por_telefone devolve. Grupos e
-    contatos de número oculto ficam de fora.
-
-    busca: parte do nome, ou o telefone em qualquer formato (opcional).
-    limite: máximo de contatos (1 a 2000, padrão 200).
+    busca: parte do nome ou telefone em qualquer formato (opcional).
+    limite: 1 a 2000, padrão 100.
     """
     limite = max(1, min(limite, MAX_LINHAS))
     sql = "SELECT c.jid, c.name, c.last_message FROM chats c WHERE c.jid LIKE '%@s.whatsapp.net'"

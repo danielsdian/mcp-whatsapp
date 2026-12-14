@@ -49,12 +49,12 @@ def listar_conversas(busca: str | None = None, ativas_nos_ultimos_dias: int | No
 
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
-def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ultimas: int = 300) -> str:
+def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ultimas: int = 100) -> str:
     """Lê a conversa com um contato, em ordem cronológica.
 
     contato: nome (ou parte) ou telefone em qualquer formato (com ou sem DDI, DDD ou nono dígito).
     de / ate: período opcional (AAAA-MM-DD ou DD/MM/AAAA).
-    ultimas: quantas mensagens mais recentes trazer dentro do período (máx. 2000).
+    ultimas: mensagens mais recentes do período (padrão 100, máx. 2000).
     """
     ultimas = max(1, min(ultimas, MAX_LINHAS))
     with _db() as conn:
@@ -84,7 +84,7 @@ def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ul
 
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
-def buscar_mensagens(termo: str, contato: str | None = None, de: str | None = None, ate: str | None = None, limite: int = 100) -> str:
+def buscar_mensagens(termo: str, contato: str | None = None, de: str | None = None, ate: str | None = None, limite: int = 50) -> str:
     """Busca mensagens que contenham um termo (ex.: 'multa', 'pintura', 'reajuste').
 
     contato: restringe a um contato (nome ou número), opcional.
@@ -119,8 +119,8 @@ def buscar_mensagens(termo: str, contato: str | None = None, de: str | None = No
 
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
-def mensagens_recentes(horas: int = 24, limite: int = 500) -> str:
-    """Todas as mensagens das últimas N horas, de todas as conversas (bom para resumo do dia e pendências)."""
+def mensagens_recentes(horas: int = 24, limite: int = 200) -> str:
+    """Mensagens das últimas N horas, de todas as conversas (resumo do dia). limite: padrão 200."""
     horas = max(1, min(horas, 24 * 31))
     limite = max(1, min(limite, MAX_LINHAS))
     desde = int((datetime.now(TZ) - timedelta(hours=horas)).timestamp())

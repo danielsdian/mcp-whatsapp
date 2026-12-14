@@ -99,6 +99,8 @@ O endpoint é `/mcp` com OAuth, ou `/<WA_MCP_TOKEN>/mcp` sem ele: nesse caso, di
 - `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:<versão>`
 - `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:<versão>`
 
+A proveniência e o SBOM do BuildKit ficam na própria imagem: `docker buildx imagetools inspect ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:<versão> --format '{{json .Provenance}}'` (troque `.Provenance` por `.SBOM`). O atestado Sigstore vale para as imagens versionadas publicadas a partir desta versão.
+
 ## 🎙️ Transcrição de áudios
 
 Opcional. A ponte com `-audios 30` baixa as mensagens de voz recebidas e enviadas (as do histórico só se o servidor do WhatsApp ainda as tiver). Há dois jeitos de transcrever:

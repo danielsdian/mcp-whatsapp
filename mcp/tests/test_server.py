@@ -39,8 +39,11 @@ def test_banco_aberto_somente_leitura(server):
 
 
 def test_sem_ferramenta_de_envio():
-    fonte = (Path(__file__).resolve().parents[1] / "server.py").read_text(encoding="utf-8")
-    assert not re.search(r"def\s+(enviar|send|responder|apagar|delete)", fonte, re.I)
+    modulos = [p for p in Path(__file__).resolve().parents[1].glob("*.py")]
+    assert len(modulos) >= 8  # server, app, banco, config e os módulos de ferramentas
+    for modulo in modulos:
+        fonte = modulo.read_text(encoding="utf-8")
+        assert not re.search(r"def\s+(enviar|send|responder|apagar|delete)", fonte, re.I), modulo.name
 
 
 def test_busca_por_telefone_em_varios_formatos(server):

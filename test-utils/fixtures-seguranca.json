@@ -1,0 +1,41 @@
+{
+  "descricao": "Casos fictícios compartilhados entre os testes do núcleo (TypeScript) e do MCP do WhatsApp (Python). Nenhum número pertence a uma pessoa real.",
+  "documentos_em_texto": [
+    { "entrada": "CPF 529.982.247-25", "esperado": "CPF ***.982.247-**" },
+    { "entrada": "cpf 52998224725.", "esperado": "cpf ***.982.247-**." },
+    { "entrada": "CNPJ 11.444.777/0001-61", "esperado": "CNPJ **.***.777/0001-**" },
+    { "entrada": "x 11444777000161 y", "esperado": "x **.***.777/0001-** y" },
+    { "entrada": "dois: 529.982.247-25 e 11.444.777/0001-61", "esperado": "dois: ***.982.247-** e **.***.777/0001-**" },
+    { "entrada": "ligue 11900000001", "esperado": "ligue 11900000001" },
+    { "entrada": "5511900000001", "esperado": "5511900000001" },
+    { "entrada": "11111111111", "esperado": "11111111111" },
+    { "entrada": "52998224726", "esperado": "52998224726" },
+    { "entrada": "", "esperado": "" }
+  ],
+  "campos": {
+    "documento": ["st_cpf_pes", "ST_CNPJ_PES", "st_cgc_sac", "stCpfCnpj", "st_rg_pes"],
+    "bancario": ["st_agencia_cb", "st_conta_cb", "st_pixqrcode_recb", "st_nossonumero_recb", "contaCorrente"],
+    "segredo": ["senha", "access_token", "apiKey"],
+    "protegido_por_prefixo": ["id_conta_cb", "fl_pix_recb", "dt_conta_cb", "vl_agencia_cb", "ID_CPF_PES"],
+    "comum": ["st_nome_pes", "st_descricao_man", "id_imovel_imo"]
+  },
+  "valores_numericos_de_11_digitos_em_campos_protegidos": [
+    { "campo": "id_pessoa_pes", "valor": 52998224725 },
+    { "campo": "fl_situacao", "valor": 52998224725 },
+    { "campo": "dt_cadastro", "valor": 52998224725 },
+    { "campo": "vl_aluguel", "valor": 52998224725 }
+  ],
+  "telefones": [
+    { "entrada": "(11) 90000-0001", "e164": "+5511900000001", "semDdd": false },
+    { "entrada": "11900000001", "e164": "+5511900000001", "semDdd": false },
+    { "entrada": "+55 11 90000-0001", "e164": "+5511900000001", "semDdd": false },
+    { "entrada": "+5511900000001", "e164": "+5511900000001", "semDdd": false },
+    { "entrada": "005511900000001", "e164": "+5511900000001", "semDdd": false },
+    { "entrada": "5511900000001", "e164": "+5511900000001", "semDdd": false },
+    { "entrada": "011 90000-0001", "e164": "+5511900000001", "semDdd": false },
+    { "entrada": "(21) 9000-0003", "e164": "+5521990000003", "semDdd": false },
+    { "entrada": "(11) 3000-0004", "e164": "+551130000004", "semDdd": false },
+    { "entrada": "90000-0001", "e164": null, "semDdd": true },
+    { "entrada": "3000-0004", "e164": null, "semDdd": true }
+  ]
+}

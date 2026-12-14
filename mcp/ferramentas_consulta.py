@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+"""Ferramentas de consulta: conversas, leitura, busca e mensagens recentes."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from app import SO_LEITURA, _mascarado, mcp
+from banco import _db, como_like, _e164, _filtro_numero, _fmt_ts, _linha, _parse_data, _resolver_contato
+from config import MAX_LINHAS, TZ
+
+
+@mcp.tool(annotations=SO_LEITURA)
+@_mascarado
+def listar_conversas(busca: str | None = None, ativas_nos_ultimos_dias: int | None = None, limite: int = 50) -> str:
+    """Lista conversas (contato, número, data da última mensagem, total de mensagens).
+
+    busca: parte do nome, ou o telefone em qualquer formato (opcional).
+    ativas_nos_ultimos_dias: só conversas com mensagem nesse período (opcional).
+    """
+    limite = max(1, min(limite, 500))
+    sql = (
+        "SELECT c.jid, c.name, c.last_message, COUNT(m.id) AS total FROM chats c "
+        "LEFT JOIN messages m ON m.chat_jid = c.jid WHERE 1=1"
+    )
+    params: list = []
+    if busca:
+        if filtro := _filtro_numero(busca):
+            sql += f" AND {filtro[0]}"
+            params += filtro[1]
+        else:
+            sql += " AND c.name LIKE ? ESCAPE '\\'"
+            params.append(como_like(busca))
+    if ativas_nos_ultimos_dias:
+        sql += " AND c.last_message >= ?"
+        params.append(int((datetime.now(TZ) - timedelta(days=ativas_nos_ultimos_dias)).timestamp()))
+    sql += " GROUP BY c.jid ORDER BY c.last_message DESC LIMIT ?"
+    params.append(limite)
+    with _db() as conn:
+        rows = conn.execute(sql, params).fetchall()
+    if not rows:
+        return "Nenhuma conversa encontrada."
+    return "\n".join(
+        f"{r['name'] or '(sem nome)'} | {_e164(r['jid'])} | última: {_fmt_ts(r['last_message'] or 0)} | {r['total']} mensagens"
+        for r in rows
+    )
+
+
+@mcp.tool(annotations=SO_LEITURA)
+@_mascarado
+def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ultimas: int = 300) -> str:
+    """Lê a conversa com um contato, em ordem cronológica.
+
+    contato: nome (ou parte) ou telefone em qualquer formato (com ou sem DDI, DDD ou nono dígito).
+    de / ate: período opcional (AAAA-MM-DD ou DD/MM/AAAA).
+    ultimas: quantas mensagens mais recentes trazer dentro do período (máx. 2000).
+    """
+    ultimas = max(1, min(ultimas, MAX_LINHAS))
+    with _db() as conn:
+        chats = _resolver_contato(conn, contato)
+        if not chats:
+            return f"Nenhuma conversa encontrada para {contato!r}."
+        if len(chats) > 1 and not any((c["name"] or "").lower() == contato.lower() for c in chats):
+            opcoes = "\n".join(f"- {c['name'] or '(sem nome)'} ({_e164(c['jid'])})" for c in chats)
+            return f"Mais de uma conversa corresponde a {contato!r}. Especifique pelo número:\n{opcoes}"
+        chat = next((c for c in chats if (c["name"] or "").lower() == contato.lower()), chats[0])
+        sql = "SELECT *, ? AS chat_name FROM messages WHERE chat_jid = ?"
+        params: list = [chat["name"], chat["jid"]]
+        if (t := _parse_data(de)) is not None:
+            sql += " AND timestamp >= ?"
+            params.append(t)
+        if (t := _parse_data(ate, fim=True)) is not None:
+            sql += " AND timestamp <= ?"
+            params.append(t)
+        sql += " ORDER BY timestamp DESC LIMIT ?"
+        params.append(ultimas)
+        rows = list(reversed(conn.execute(sql, params).fetchall()))
+    if not rows:
+        return "Nenhuma mensagem no período."
+    cab = f"Conversa com {chat['name'] or '(sem nome)'} ({_e164(chat['jid'])}) — {len(rows)} mensagens\n"
+    return cab + "\n".join(_linha(r) for r in rows)
+
+
+@mcp.tool(annotations=SO_LEITURA)
+@_mascarado
+def buscar_mensagens(termo: str, contato: str | None = None, de: str | None = None, ate: str | None = None, limite: int = 100) -> str:
+    """Busca mensagens que contenham um termo (ex.: 'multa', 'pintura', 'reajuste').
+
+    contato: restringe a um contato (nome ou número), opcional.
+    de / ate: período opcional (AAAA-MM-DD ou DD/MM/AAAA).
+    """
+    limite = max(1, min(limite, 500))
+    sql = (
+        "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
+        "WHERE m.text LIKE ? ESCAPE '\\'"
+    )
+    params: list = [como_like(termo)]
+    with _db() as conn:
+        if contato:
+            chats = _resolver_contato(conn, contato)
+            if not chats:
+                return f"Nenhuma conversa encontrada para {contato!r}."
+            sql += f" AND m.chat_jid IN ({','.join('?' * len(chats))})"
+            params += [c["jid"] for c in chats]
+        if (t := _parse_data(de)) is not None:
+            sql += " AND m.timestamp >= ?"
+            params.append(t)
+        if (t := _parse_data(ate, fim=True)) is not None:
+            sql += " AND m.timestamp <= ?"
+            params.append(t)
+        sql += " ORDER BY m.timestamp DESC LIMIT ?"
+        params.append(limite)
+        rows = conn.execute(sql, params).fetchall()
+    if not rows:
+        return f"Nenhuma mensagem contém {termo!r}."
+    return "\n".join(_linha(r, com_contato=True) for r in rows)
+
+
+@mcp.tool(annotations=SO_LEITURA)
+@_mascarado
+def mensagens_recentes(horas: int = 24, limite: int = 500) -> str:
+    """Todas as mensagens das últimas N horas, de todas as conversas (bom para resumo do dia e pendências)."""
+    horas = max(1, min(horas, 24 * 31))
+    limite = max(1, min(limite, MAX_LINHAS))
+    desde = int((datetime.now(TZ) - timedelta(hours=horas)).timestamp())
+    with _db() as conn:
+        rows = conn.execute(
+            "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
+            "WHERE m.timestamp >= ? ORDER BY m.chat_jid, m.timestamp LIMIT ?",
+            (desde, limite),
+        ).fetchall()
+    if not rows:
+        return f"Nenhuma mensagem nas últimas {horas} horas."
+    return "\n".join(_linha(r, com_contato=True) for r in rows)

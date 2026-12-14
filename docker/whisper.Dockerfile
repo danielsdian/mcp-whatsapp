@@ -8,9 +8,7 @@
 # GGML_NATIVE=ON otimiza para a CPU de quem compila: compile no servidor que vai rodar.
 # Uso no compose: veja DOCKER.md, seção WhatsApp.
 
-ARG DEBIAN=debian:trixie-slim
-
-FROM ${DEBIAN} AS build
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS build
 ARG WHISPER_VERSION=v1.9.6
 ARG FFMPEG_VERSION=n8.1.4
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates nasm pkg-config \
@@ -38,7 +36,7 @@ RUN cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DBUILD_SHARED_LI
       -DWHISPER_BUILD_TESTS=OFF \
  && cmake --build build -j"$(nproc)" --target whisper-server
 
-FROM ${DEBIAN}
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 RUN apt-get update && apt-get -y upgrade && apt-get install -y --no-install-recommends libgomp1 \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/*
 COPY --from=build /opt/ffmpeg/bin/ffmpeg /usr/local/bin/ffmpeg

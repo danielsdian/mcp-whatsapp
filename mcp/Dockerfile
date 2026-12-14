@@ -6,10 +6,16 @@ WORKDIR /app
 # Correções de segurança do Debian (ex.: login.defs/passwd 1:4.17.4-2+deb13u1) sem deixar cache do APT.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
-# Versões e hashes fixos (gerados com uv pip compile a partir de requirements.in). Inclui
-# setuptools>=84.1.0, que substitui o da imagem base; o build falha se o antigo continuar.
-RUN pip install --no-cache-dir --require-hashes --no-deps --upgrade -r requirements.txt \
-  && python -c "import importlib.metadata as m; v = m.version('setuptools'); assert int(v.split('.')[0]) >= 84, v"
+# Versões e hashes fixos (gerados com uv pip compile a partir de requirements.in).
+# Depois de instalar, pip, setuptools, wheel e ensurepip saem da imagem: não servem em execução e
+# traziam CVEs (setuptools 70.3.0: CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w). O build falha se algum voltar.
+RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.txt \
+  && pip uninstall -y pip setuptools wheel pkg_resources \
+  && rm -rf /usr/local/lib/python3*/ensurepip /usr/local/bin/pip* /usr/local/bin/wheel \
+    /usr/local/lib/python3*/site-packages/pip* /usr/local/lib/python3*/site-packages/setuptools* \
+    /usr/local/lib/python3*/site-packages/pkg_resources /usr/local/lib/python3*/site-packages/wheel* \
+    /usr/local/lib/python3*/site-packages/_distutils_hack /usr/local/lib/python3*/site-packages/distutils-precedence.pth \
+  && python -c "import importlib.util as u; r = [m for m in ('pip', 'setuptools', 'pkg_resources', 'wheel', 'ensurepip') if u.find_spec(m)]; assert not r, r"
 COPY app.py banco.py config.py ferramentas_audios.py ferramentas_consulta.py ferramentas_contatos.py ferramentas_pendencias.py mascara.py oauth.py server.py telefone.py ./
 # Usuário sem privilégios; o banco é montado só para leitura.
 USER 10001

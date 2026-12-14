@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.6.3...whatsapp-v0.7.0) (2026-12-14)
+
+
+### Adicionado
+
+* **whatsapp:** imagens versionadas com atestado Sigstore de proveniência ([#99](https://github.com/danielsdian/mcp-imobiliarias/issues/99)) ([4fd9995](https://github.com/danielsdian/mcp-imobiliarias/commit/4fd9995586da996cb6f076c9c854a8628869831dbecf1b93c9fa5d7874139fbd))
+
 ## [0.6.3](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.6.2...whatsapp-v0.6.3) (2026-12-14)
 
 

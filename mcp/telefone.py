@@ -87,7 +87,7 @@ _DDDS = {
     98,
     99,
 }
-_SEPARADORES = re.compile(r"[,;/|\r\n]+|\s+(?:ou|e)\s+", re.I)
+_SEPARADORES = re.compile(r"[,;/|\r\n]|\b(?:ou|e)\b", re.I)
 # Prefixos não geográficos (0800, 0300, 0500, 0900): não têm DDD nem E.164.
 _NAO_GEOGRAFICO = re.compile(r"^0[3589]00")
 

@@ -26,11 +26,13 @@ def _tempo(segundos: int) -> str:
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
 def conversas_sem_resposta(dias: int = 7, limite: int = 30) -> str:
-    """Conversas 1:1 esperando resposta (a última mensagem é do contato), as mais antigas primeiro.
+    """Lista conversas 1:1 cuja última mensagem foi do contato e aguarda resposta.
 
-    Traz há quanto tempo espera, quantas mensagens sem resposta e o texto da última.
-    dias: última mensagem nesse período (1 a 90, padrão 7).
-    limite: 1 a 200, padrão 30.
+    Use ler_conversa para revisar o contexto e preparar_resposta apenas para gerar um rascunho enviado pelo usuário.
+    Sem pendências, devolve um aviso. Retorna as mais antigas primeiro, com tempo de espera e quantidade pendente.
+
+    dias: janela da última mensagem, de 1 a 90; padrão 7.
+    limite: máximo de conversas, de 1 a 200; padrão 30.
     """
     dias = max(1, min(dias, 90))
     limite = max(1, min(limite, 200))
@@ -74,11 +76,13 @@ def conversas_sem_resposta(dias: int = 7, limite: int = 30) -> str:
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
 def preparar_resposta(contato: str, texto: str) -> str:
-    """Rascunho de resposta: devolve um link wa.me com o texto preenchido para o usuário revisar e enviar. NÃO envia.
+    """Cria um rascunho seguro como link wa.me para o usuário revisar e enviar fora do conector.
 
-    Mostra as últimas mensagens para conferir a pessoa. Entregue o link; nunca diga que foi enviada.
+    Use ler_conversa antes para conferir o contexto e não use esta ferramenta como confirmação de envio. Ela nunca
+    envia mensagens, devolve o link somente e recusa CPF, CNPJ ou dados bancários no texto.
+
     contato: nome ou telefone de uma única conversa 1:1.
-    texto: até 4000 caracteres, sem CPF, CNPJ ou dados bancários.
+    texto: conteúdo do rascunho, até 4000 caracteres.
     """
     texto = texto.strip()
     if not texto:

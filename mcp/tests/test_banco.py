@@ -50,7 +50,9 @@ def test_parse_data_formatos_e_erro(server):
 
 def test_modulos_tem_spdx_na_primeira_linha():
     for modulo in Path(__file__).resolve().parents[1].glob("*.py"):
+        # REUSE-IgnoreStart
         assert modulo.read_text(encoding="utf-8").splitlines()[0] == "# SPDX-License-Identifier: AGPL-3.0-only", (
+            # REUSE-IgnoreEnd
             modulo.name
         )
 

@@ -15,11 +15,13 @@ MAX_TELEFONES = 50
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
 def buscar_conversa_por_telefone(telefones: list[str], mensagens: int = 0) -> str:
-    """Acha a conversa de cada telefone (ex.: do cadastro do ERP), em qualquer formato.
+    """Relaciona telefones do ERP ou de outro cadastro às conversas 1:1 no WhatsApp.
 
-    telefones: até 50, como vieram do cadastro (com ou sem DDI, DDD ou nono dígito; vários num
-    campo separados por / , ou ;). Sem DDD, busca pelos 8 dígitos finais.
-    mensagens: mensagens recentes de cada conversa achada (0 a 20, padrão 0).
+    Use listar_contatos quando não houver telefone de partida e ler_conversa para o contexto completo. Telefone
+    sem correspondência gera uma linha de aviso, sem erro global. Normaliza DDI, DDD e nono dígito antes da busca.
+
+    telefones: até 50 valores em formatos livres, separados por , / ou ;.
+    mensagens: mensagens recentes por correspondência, de 0 a 20; padrão 0.
     """
     mensagens = max(0, min(mensagens, 20))
     entradas = [p for t in telefones for p in telefone.separar(t)]
@@ -62,10 +64,13 @@ def buscar_conversa_por_telefone(telefones: list[str], mensagens: int = 0) -> st
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
 def listar_contatos(busca: str | None = None, limite: int = 100) -> str:
-    """Contatos com conversa 1:1: nome e telefone em E.164 e no formato nacional (sem grupos).
+    """Lista contatos 1:1 com nome, telefone E.164 e formato nacional, excluindo grupos.
 
-    busca: parte do nome ou telefone em qualquer formato (opcional).
-    limite: 1 a 2000, padrão 100.
+    Use buscar_conversa_por_telefone para cruzar telefones conhecidos e ler_conversa para abrir um contato.
+    Sem correspondências, devolve um aviso. A ordenação começa pelo contato mais recentemente ativo.
+
+    busca: parte do nome ou telefone em formato livre, opcional.
+    limite: máximo de contatos, de 1 a 2000; padrão 100.
     """
     limite = max(1, min(limite, MAX_LINHAS))
     sql = "SELECT c.jid, c.name, c.last_message FROM chats c WHERE c.jid LIKE '%@s.whatsapp.net'"

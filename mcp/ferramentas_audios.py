@@ -74,7 +74,13 @@ def _transcrever(caminho: str, nome: str, duracao: str | None = None) -> str:
 
 @_mascarado
 def transcrever_audios(ids: list[str]) -> str:
-    """Transcreve mensagens de voz. ids: os ids que ler_conversa mostra em [áudio 0:42 #id] (até 10)."""
+    """Transcreve até dez mensagens de voz já registradas pelo WhatsApp.
+
+    Use ler_conversa para obter os IDs no formato [áudio 0:42 #id]. Esta ferramenta reutiliza transcrição existente
+    ou envia o áudio ao serviço configurado em WA_TRANSCRICAO_URL; não grava uma nova transcrição no banco.
+
+    ids: IDs de áudio sem ou com #, obrigatórios e únicos por chamada.
+    """
     ids = list(dict.fromkeys(i.strip().lstrip("#") for i in ids if i and i.strip()))
     if not ids:
         return "Informe ao menos um id de áudio."

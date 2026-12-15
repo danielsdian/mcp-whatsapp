@@ -25,10 +25,14 @@ from config import MAX_LINHAS, TZ
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
 def listar_conversas(busca: str | None = None, ativas_nos_ultimos_dias: int | None = None, limite: int = 50) -> str:
-    """Lista conversas (contato, número, data da última mensagem, total de mensagens).
+    """Lista conversas com contato, número, última mensagem e quantidade de mensagens.
 
-    busca: parte do nome, ou o telefone em qualquer formato (opcional).
-    ativas_nos_ultimos_dias: só conversas com mensagem nesse período (opcional).
+    Use buscar_mensagens para pesquisar texto ou ler_conversa para abrir o histórico. Sem registros,
+    devolve um aviso. Ordena pela atividade mais recente; busca filtra nome ou telefone e o limite padrão é 50.
+
+    busca: parte do nome ou telefone em formato livre, opcional.
+    ativas_nos_ultimos_dias: só conversas com mensagem no período; inteiro opcional.
+    limite: máximo de conversas, de 1 a 500; padrão 50.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -61,11 +65,14 @@ def listar_conversas(busca: str | None = None, ativas_nos_ultimos_dias: int | No
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
 def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ultimas: int = 100) -> str:
-    """Lê a conversa com um contato, em ordem cronológica.
+    """Lê uma conversa em ordem cronológica e devolve texto, tipo e horário de cada mensagem.
 
-    contato: nome (ou parte) ou telefone em qualquer formato (com ou sem DDI, DDD ou nono dígito).
-    de / ate: período opcional (AAAA-MM-DD ou DD/MM/AAAA).
-    ultimas: mensagens mais recentes do período (padrão 100, máx. 2000).
+    Use buscar_mensagens para localizar termos ou conversas_sem_resposta para pendências. Sem mensagens no
+    período, devolve um aviso. Quando houver ambiguidades, informa as opções; o limite padrão é 100.
+
+    contato: nome ou telefone em formato livre, obrigatoriamente uma conversa.
+    de / ate: limites do período em AAAA-MM-DD ou DD/MM/AAAA, opcionais.
+    ultimas: mensagens mais recentes, de 1 a 2000; padrão 100.
     """
     ultimas = max(1, min(ultimas, MAX_LINHAS))
     with _db() as conn:
@@ -98,10 +105,15 @@ def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ul
 def buscar_mensagens(
     termo: str, contato: str | None = None, de: str | None = None, ate: str | None = None, limite: int = 50
 ) -> str:
-    """Busca mensagens que contenham um termo (ex.: 'multa', 'pintura', 'reajuste').
+    """Busca mensagens por termo e também procura o texto em áudios já transcritos.
 
-    contato: restringe a um contato (nome ou número), opcional.
-    de / ate: período opcional (AAAA-MM-DD ou DD/MM/AAAA).
+    Use ler_conversa para ler o contexto completo e listar_conversas para localizar uma conversa. Sem ocorrências,
+    devolve um aviso. Os resultados ficam em ordem cronológica inversa e respeitam o limite informado.
+
+    termo: texto a encontrar, obrigatório.
+    contato: nome ou número para restringir, opcional.
+    de / ate: período em AAAA-MM-DD ou DD/MM/AAAA, opcional.
+    limite: máximo de mensagens, de 1 a 500; padrão 50.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -140,7 +152,14 @@ def buscar_mensagens(
 @mcp.tool(annotations=SO_LEITURA)
 @_mascarado
 def mensagens_recentes(horas: int = 24, limite: int = 200) -> str:
-    """Mensagens das últimas N horas, de todas as conversas (resumo do dia). limite: padrão 200."""
+    """Lista mensagens recentes de todas as conversas como resumo do período.
+
+    Use buscar_mensagens para texto específico ou ler_conversa para contexto de um contato. Sem mensagens,
+    devolve um aviso e os resultados são limitados em ordem por conversa e horário.
+
+    horas: período, de 1 a 744; padrão 24.
+    limite: máximo de mensagens, de 1 a 2000; padrão 200.
+    """
     horas = max(1, min(horas, 24 * 31))
     limite = max(1, min(limite, MAX_LINHAS))
     desde = int((datetime.now(TZ) - timedelta(hours=horas)).timestamp())

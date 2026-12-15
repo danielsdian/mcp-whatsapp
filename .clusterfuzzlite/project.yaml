@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+language: go
+main_repo: https://github.com/danielsdian/mcp-imobiliarias
+sanitizers:
+  - address
+fuzzing_engines:
+  - libfuzzer

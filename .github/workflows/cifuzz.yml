@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Daniel Sterzeck Dian
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: ClusterFuzzLite
+
+on:
+  pull_request:
+    paths:
+      - "connectors/whatsapp/bridge/**"
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Fuzz FuzzDescribe
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: google/clusterfuzzlite/actions/build_fuzzers@82652fb49e77bc29c35da1167bb286e93c6bcc05 # v1
+        with:
+          language: go
+      - uses: google/clusterfuzzlite/actions/run_fuzzers@82652fb49e77bc29c35da1167bb286e93c6bcc05 # v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          language: go
+          fuzz-seconds: 120
+          mode: code-change

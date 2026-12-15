@@ -9,7 +9,7 @@ COPY requirements.txt .
 # Versões e hashes fixos (gerados com uv pip compile a partir de requirements.in).
 # Depois de instalar, pip, setuptools, wheel e ensurepip saem da imagem: não servem em execução e
 # traziam CVEs (setuptools 70.3.0: CVE-2025-47273, CVE-2026-59890, GHSA-xmj3-9gf7-h52w). O build falha se algum voltar.
-RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.txt \
+RUN pip install --no-cache-dir --require-hashes --no-deps --only-binary :all: -r requirements.txt \
   && pip uninstall -y pip setuptools wheel pkg_resources \
   && rm -rf /usr/local/lib/python3*/ensurepip /usr/local/bin/pip* /usr/local/bin/wheel \
     /usr/local/lib/python3*/site-packages/pip* /usr/local/lib/python3*/site-packages/setuptools* \

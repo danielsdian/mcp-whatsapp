@@ -43,7 +43,8 @@ def buscar_conversa_por_telefone(telefones: list[str], mensagens: int = 0) -> st
             if not chats:
                 blocos.append(f"{entrada} → {normalizado} → nenhuma conversa.")
                 continue
-            for c in chats:
+            for row in chats:
+                c = dict(row)
                 linha = (
                     f"{entrada} → {_e164(c['jid'])} → {c['name'] or '(sem nome)'} | "
                     f"última: {_fmt_ts(c['last_message'] or 0)} | {c['total']} mensagens"

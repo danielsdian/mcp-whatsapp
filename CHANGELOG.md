@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.7.0...whatsapp-v0.7.1) (2026-12-16)
+
+
+### Corrigido
+
+* **whatsapp:** ferramentas com esquema descrito, sem resposta duplicada e recentes sem corte errado ([#159](https://github.com/danielsdian/mcp-imobiliarias/issues/159)) ([fa5e559](https://github.com/danielsdian/mcp-imobiliarias/commit/fa5e5590b181ce9141e60d06b8ca9f4a85fe16377d820094cc9b743ff60b2717))
+
 ## [0.7.0](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.6.3...whatsapp-v0.7.0) (2026-12-14)
 
 

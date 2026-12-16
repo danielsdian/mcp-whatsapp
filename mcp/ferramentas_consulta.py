@@ -5,14 +5,16 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from typing import Annotated
 
-from app import SO_LEITURA, _mascarado, mcp
+from app import _mascarado, ferramenta
 from banco import (
     _com_transcricao,
     _db,
     _e164,
     _filtro_numero,
     _fmt_ts,
+    _limpo,
     _linha,
     _parse_data,
     _resolver_contato,
@@ -20,19 +22,36 @@ from banco import (
     como_like,
 )
 from config import MAX_LINHAS, TZ
+from pydantic import Field
+
+Busca = Annotated[str | None, Field(description="Parte do nome ou do telefone.")]
+Contato = Annotated[str, Field(description="Nome ou telefone de uma conversa.")]
+De = Annotated[str | None, Field(description="Início do período (AAAA-MM-DD ou DD/MM/AAAA).")]
+Ate = Annotated[str | None, Field(description="Fim do período (AAAA-MM-DD ou DD/MM/AAAA).")]
 
 
-@mcp.tool(annotations=SO_LEITURA)
+def aviso_limite(mostradas: int, limite: int) -> str:
+    """Linha final quando o limite cortou o resultado, para o modelo saber que há mais."""
+    return (
+        f"\n[Limite de {limite} atingido: pode haver mais. Refine a busca ou aumente o limite.]"
+        if mostradas >= limite
+        else ""
+    )
+
+
+@ferramenta("Listar conversas")
 @_mascarado
-def listar_conversas(busca: str | None = None, ativas_nos_ultimos_dias: int | None = None, limite: int = 50) -> str:
-    """Lista conversas com contato, número, última mensagem e quantidade de mensagens.
+def listar_conversas(
+    busca: Busca = None,
+    ativas_nos_ultimos_dias: Annotated[
+        int | None, Field(ge=1, le=3650, description="Só com mensagem nesse período.")
+    ] = None,
+    limite: Annotated[int, Field(ge=1, le=500, description="Máximo de conversas.")] = 50,
+) -> str:
+    """Lista conversas, inclusive grupos, da mais recente para a mais antiga: nome, telefone, última mensagem e total.
 
-    Use buscar_mensagens para pesquisar texto ou ler_conversa para abrir o histórico. Sem registros,
-    devolve um aviso. Ordena pela atividade mais recente; busca filtra nome ou telefone e o limite padrão é 50.
-
-    busca: parte do nome ou telefone em formato livre, opcional.
-    ativas_nos_ultimos_dias: só conversas com mensagem no período; inteiro opcional.
-    limite: máximo de conversas, de 1 a 500; padrão 50.
+    Filtra por nome ou parte do número e por atividade recente; avisa no fim quando o limite cortou a lista.
+    Para ler uma conversa, use ler_conversa; para achar um texto, buscar_mensagens; só pessoas, listar_contatos.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -57,22 +76,23 @@ def listar_conversas(busca: str | None = None, ativas_nos_ultimos_dias: int | No
     if not rows:
         return "Nenhuma conversa encontrada."
     return "\n".join(
-        f"{r['name'] or '(sem nome)'} | {_e164(r['jid'])} | última: {_fmt_ts(r['last_message'] or 0)} | {r['total']} mensagens"
+        f"{_limpo(r['name']) or '(sem nome)'} | {_e164(r['jid'])} | última: {_fmt_ts(r['last_message'] or 0)} | {r['total']} mensagens"
         for r in rows
-    )
+    ) + aviso_limite(len(rows), limite)
 
 
-@mcp.tool(annotations=SO_LEITURA)
+@ferramenta("Ler conversa")
 @_mascarado
-def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ultimas: int = 100) -> str:
-    """Lê uma conversa em ordem cronológica e devolve texto, tipo e horário de cada mensagem.
+def ler_conversa(
+    contato: Contato,
+    de: De = None,
+    ate: Ate = None,
+    ultimas: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Quantas das mensagens mais recentes.")] = 100,
+) -> str:
+    """Lê as mensagens de uma conversa (nome ou telefone) em ordem cronológica, com data, autor e áudios transcritos.
 
-    Use buscar_mensagens para localizar termos ou conversas_sem_resposta para pendências. Sem mensagens no
-    período, devolve um aviso. Quando houver ambiguidades, informa as opções; o limite padrão é 100.
-
-    contato: nome ou telefone em formato livre, obrigatoriamente uma conversa.
-    de / ate: limites do período em AAAA-MM-DD ou DD/MM/AAAA, opcionais.
-    ultimas: mensagens mais recentes, de 1 a 2000; padrão 100.
+    Traz as 100 mais recentes por padrão; de e ate limitam o período. Se o nome servir para mais de uma conversa,
+    não lê nada e devolve as opções para escolher pelo número. Para achar onde algo foi dito, use buscar_mensagens.
     """
     ultimas = max(1, min(ultimas, MAX_LINHAS))
     with _db() as conn:
@@ -80,7 +100,7 @@ def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ul
         if not chats:
             return f"Nenhuma conversa encontrada para {contato!r}."
         if len(chats) > 1 and not any((c["name"] or "").lower() == contato.lower() for c in chats):
-            opcoes = "\n".join(f"- {c['name'] or '(sem nome)'} ({_e164(c['jid'])})" for c in chats)
+            opcoes = "\n".join(f"- {_limpo(c['name']) or '(sem nome)'} ({_e164(c['jid'])})" for c in chats)
             return f"Mais de uma conversa corresponde a {contato!r}. Especifique pelo número:\n{opcoes}"
         chat = next((c for c in chats if (c["name"] or "").lower() == contato.lower()), chats[0])
         sql = "SELECT *, ? AS chat_name FROM messages WHERE chat_jid = ?"
@@ -96,24 +116,23 @@ def ler_conversa(contato: str, de: str | None = None, ate: str | None = None, ul
         rows = _com_transcricao(conn, list(reversed(conn.execute(sql, params).fetchall())))
     if not rows:
         return "Nenhuma mensagem no período."
-    cab = f"Conversa com {chat['name'] or '(sem nome)'} ({_e164(chat['jid'])}) — {len(rows)} mensagens\n"
+    cab = f"Conversa com {_limpo(chat['name']) or '(sem nome)'} ({_e164(chat['jid'])}) — {len(rows)} mensagens\n"
     return cab + "\n".join(_linha(r) for r in rows)
 
 
-@mcp.tool(annotations=SO_LEITURA)
+@ferramenta("Buscar mensagens")
 @_mascarado
 def buscar_mensagens(
-    termo: str, contato: str | None = None, de: str | None = None, ate: str | None = None, limite: int = 50
+    termo: Annotated[str, Field(min_length=1, max_length=200, description="Texto a encontrar.")],
+    contato: Annotated[str | None, Field(description="Restringe a conversas com esse nome ou telefone.")] = None,
+    de: De = None,
+    ate: Ate = None,
+    limite: Annotated[int, Field(ge=1, le=500, description="Máximo de mensagens.")] = 50,
 ) -> str:
-    """Busca mensagens por termo e também procura o texto em áudios já transcritos.
+    """Busca um texto em todas as conversas, inclusive nos áudios já transcritos, das mensagens mais recentes às antigas.
 
-    Use ler_conversa para ler o contexto completo e listar_conversas para localizar uma conversa. Sem ocorrências,
-    devolve um aviso. Os resultados ficam em ordem cronológica inversa e respeitam o limite informado.
-
-    termo: texto a encontrar, obrigatório.
-    contato: nome ou número para restringir, opcional.
-    de / ate: período em AAAA-MM-DD ou DD/MM/AAAA, opcional.
-    limite: máximo de mensagens, de 1 a 500; padrão 50.
+    Cada resultado traz data, conversa, autor e texto; pode restringir a um contato e a um período, e avisa no fim
+    quando o limite cortou resultados. Para o contexto de um achado, use ler_conversa.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -146,30 +165,37 @@ def buscar_mensagens(
         rows = _com_transcricao(conn, conn.execute(sql, params).fetchall())
     if not rows:
         return f"Nenhuma mensagem contém {termo!r}."
-    return "\n".join(_linha(r, com_contato=True) for r in rows)
+    return "\n".join(_linha(r, com_contato=True) for r in rows) + aviso_limite(len(rows), limite)
 
 
-@mcp.tool(annotations=SO_LEITURA)
+@ferramenta("Mensagens recentes")
 @_mascarado
-def mensagens_recentes(horas: int = 24, limite: int = 200) -> str:
-    """Lista mensagens recentes de todas as conversas como resumo do período.
+def mensagens_recentes(
+    horas: Annotated[int, Field(ge=1, le=24 * 31, description="Janela, em horas.")] = 24,
+    limite: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Máximo de mensagens.")] = 200,
+) -> str:
+    """Mensagens de todas as conversas nas últimas horas, agrupadas por conversa e em ordem cronológica.
 
-    Use buscar_mensagens para texto específico ou ler_conversa para contexto de um contato. Sem mensagens,
-    devolve um aviso e os resultados são limitados em ordem por conversa e horário.
-
-    horas: período, de 1 a 744; padrão 24.
-    limite: máximo de mensagens, de 1 a 2000; padrão 200.
+    Serve para resumir o período. Se passarem do limite, ficam as mais recentes e a resposta diz quantas ficaram de
+    fora. Para só as que esperam resposta, use conversas_sem_resposta; para um assunto, buscar_mensagens.
     """
     horas = max(1, min(horas, 24 * 31))
     limite = max(1, min(limite, MAX_LINHAS))
     desde = int((datetime.now(TZ) - timedelta(hours=horas)).timestamp())
     with _db() as conn:
+        total = conn.execute("SELECT COUNT(*) FROM messages WHERE timestamp >= ?", (desde,)).fetchone()[0]
+        # As mais recentes primeiro (o corte do LIMIT não pode depender da ordem dos jids);
+        # depois agrupa por conversa e põe em ordem cronológica para leitura.
         rows = conn.execute(
             "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
-            "WHERE m.timestamp >= ? ORDER BY m.chat_jid, m.timestamp LIMIT ?",
+            "WHERE m.timestamp >= ? ORDER BY m.timestamp DESC LIMIT ?",
             (desde, limite),
         ).fetchall()
+        rows = sorted(rows, key=lambda r: (r["chat_jid"], r["timestamp"]))
         rows = _com_transcricao(conn, rows)
     if not rows:
         return f"Nenhuma mensagem nas últimas {horas} horas."
-    return "\n".join(_linha(r, com_contato=True) for r in rows)
+    texto = "\n".join(_linha(r, com_contato=True) for r in rows)
+    if total > len(rows):
+        texto += f"\n[Mostrando as {len(rows)} mais recentes de {total}. Diminua as horas ou aumente o limite.]"
+    return texto

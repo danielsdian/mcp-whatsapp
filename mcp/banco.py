@@ -28,6 +28,14 @@ def _db() -> sqlite3.Connection:
     return conn
 
 
+def _limpo(texto: str | None) -> str:
+    """Nome ou remetente (escritos por terceiros) numa linha só: quebras e caracteres de controle viram espaço.
+
+    Assim um nome não consegue forjar uma linha nova de mensagem na resposta.
+    """
+    return "".join(" " if (c < " " or c == "\x7f") else c for c in (texto or "")).strip()
+
+
 def _fmt_ts(ts: int) -> str:
     return datetime.fromtimestamp(ts, TZ).strftime("%d/%m/%Y %H:%M")
 
@@ -139,5 +147,5 @@ def _linha(r, com_contato: bool = False) -> str:
     else:
         texto = (r["text"] or "").replace("\n", " ⏎ ")
         tipo = "" if r["kind"] == "texto" else f"[{r['kind']}] "
-    prefixo = f"{r['chat_name'] or _e164(r['chat_jid'])} | " if com_contato else ""
-    return f"[{_fmt_ts(r['timestamp'])}] {prefixo}{r['sender']}: {tipo}{texto}"
+    prefixo = f"{_limpo(r['chat_name']) or _e164(r['chat_jid'])} | " if com_contato else ""
+    return f"[{_fmt_ts(r['timestamp'])}] {prefixo}{_limpo(r['sender'])}: {tipo}{texto}"

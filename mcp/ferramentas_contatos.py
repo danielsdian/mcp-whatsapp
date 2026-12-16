@@ -4,24 +4,40 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 import telefone
-from app import SO_LEITURA, _mascarado, mcp
-from banco import _com_transcricao, _conversas_do_telefone, _db, _e164, _filtro_numero, _fmt_ts, _linha, como_like
+from app import _mascarado, ferramenta
+from banco import (
+    _com_transcricao,
+    _conversas_do_telefone,
+    _db,
+    _e164,
+    _filtro_numero,
+    _fmt_ts,
+    _limpo,
+    _linha,
+    como_like,
+)
 from config import MAX_LINHAS
+from ferramentas_consulta import Busca, aviso_limite
+from pydantic import Field
 
 MAX_TELEFONES = 50
 
 
-@mcp.tool(annotations=SO_LEITURA)
+@ferramenta("Buscar conversa por telefone")
 @_mascarado
-def buscar_conversa_por_telefone(telefones: list[str], mensagens: int = 0) -> str:
-    """Relaciona telefones do ERP ou de outro cadastro às conversas 1:1 no WhatsApp.
+def buscar_conversa_por_telefone(
+    telefones: Annotated[
+        list[str], Field(min_length=1, max_length=MAX_TELEFONES, description="Telefones em qualquer formato.")
+    ],
+    mensagens: Annotated[int, Field(ge=0, le=20, description="Últimas mensagens de cada conversa achada.")] = 0,
+) -> str:
+    """Acha a conversa 1:1 de cada telefone vindo de outro sistema (ex.: o ERP), com ou sem DDI, DDD e nono dígito.
 
-    Use listar_contatos quando não houver telefone de partida e ler_conversa para o contexto completo. Telefone
-    sem correspondência gera uma linha de aviso, sem erro global. Normaliza DDI, DDD e nono dígito antes da busca.
-
-    telefones: até 50 valores em formatos livres, separados por , / ou ;.
-    mensagens: mensagens recentes por correspondência, de 0 a 20; padrão 0.
+    Devolve uma linha por telefone, inclusive os inválidos ou sem conversa, com nome, número, última atividade e,
+    se pedido, as últimas mensagens. Use quando já tiver os números; para procurar por nome, listar_contatos.
     """
     mensagens = max(0, min(mensagens, 20))
     entradas = [p for t in telefones for p in telefone.separar(t)]
@@ -48,7 +64,7 @@ def buscar_conversa_por_telefone(telefones: list[str], mensagens: int = 0) -> st
             for row in chats:
                 c = dict(row)
                 linha = (
-                    f"{entrada} → {_e164(c['jid'])} → {c['name'] or '(sem nome)'} | "
+                    f"{entrada} → {_e164(c['jid'])} → {_limpo(c['name']) or '(sem nome)'} | "
                     f"última: {_fmt_ts(c['last_message'] or 0)} | {c['total']} mensagens"
                 )
                 if mensagens:
@@ -61,16 +77,14 @@ def buscar_conversa_por_telefone(telefones: list[str], mensagens: int = 0) -> st
     return "\n".join(blocos)
 
 
-@mcp.tool(annotations=SO_LEITURA)
+@ferramenta("Listar contatos")
 @_mascarado
-def listar_contatos(busca: str | None = None, limite: int = 100) -> str:
-    """Lista contatos 1:1 com nome, telefone E.164 e formato nacional, excluindo grupos.
+def listar_contatos(
+    busca: Busca = None, limite: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Máximo de contatos.")] = 100
+) -> str:
+    """Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo: nome, telefone em E.164 e nacional, última.
 
-    Use buscar_conversa_por_telefone para cruzar telefones conhecidos e ler_conversa para abrir um contato.
-    Sem correspondências, devolve um aviso. A ordenação começa pelo contato mais recentemente ativo.
-
-    busca: parte do nome ou telefone em formato livre, opcional.
-    limite: máximo de contatos, de 1 a 2000; padrão 100.
+    Filtra por nome ou parte do número. Para cruzar telefones de outro sistema, use buscar_conversa_por_telefone.
     """
     limite = max(1, min(limite, MAX_LINHAS))
     sql = "SELECT c.jid, c.name, c.last_message FROM chats c WHERE c.jid LIKE '%@s.whatsapp.net'"
@@ -92,7 +106,7 @@ def listar_contatos(busca: str | None = None, limite: int = 100) -> str:
     for r in rows:
         e164 = _e164(r["jid"])
         linhas.append(
-            f"{r['name'] or '(sem nome)'} | {e164} | {telefone.formato_nacional(e164)} | "
+            f"{_limpo(r['name']) or '(sem nome)'} | {e164} | {telefone.formato_nacional(e164)} | "
             f"última: {_fmt_ts(r['last_message'] or 0)}"
         )
-    return "\n".join(linhas)
+    return "\n".join(linhas) + aviso_limite(len(rows), limite)

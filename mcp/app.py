@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import functools
 
-from config import CONTA, DESCRICOES, EU, OAUTH
+from config import CONTA, DESCRICAO, DESCRICOES, EU, OAUTH
 from mascara import mascara_ligada, mascarar_documentos
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
@@ -15,7 +15,7 @@ from oauth import parametros_servidor
 mcp = MCPServer(
     f"WhatsApp {CONTA} (somente leitura)",
     instructions=(
-        f"{DESCRICOES.get(CONTA, 'Conta de WhatsApp: ' + CONTA + '.')} Somente leitura. "
+        f"{DESCRICAO or DESCRICOES.get(CONTA, 'Conta de WhatsApp: ' + CONTA + '.')} Somente leitura. "
         f"'{EU}' = mensagem enviada pelo dono da conta. Horários em America/Sao_Paulo. "
         "Telefones em E.164; para o telefone de outro sistema, use buscar_conversa_por_telefone. "
         "Não envia mensagens: para responder, use preparar_resposta e entregue o link ao usuário; "
@@ -32,6 +32,15 @@ SO_LEITURA = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempo
 LEITURA_EXTERNA = ToolAnnotations(
     read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True
 )
+
+
+def ferramenta(titulo: str, anotacoes: ToolAnnotations = SO_LEITURA):
+    """Registra uma ferramenta com título e sem structuredContent.
+
+    As ferramentas devolvem texto; sem structured_output=False, o SDK repetiria a resposta inteira em
+    structuredContent ({"result": ...}) e acrescentaria um outputSchema que não diz nada.
+    """
+    return mcp.tool(title=titulo, annotations=anotacoes, structured_output=False)
 
 
 def _mascarado(func):

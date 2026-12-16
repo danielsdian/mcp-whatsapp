@@ -80,6 +80,7 @@ docker compose run --rm whatsapp-bridge -data /data -nome "Leitura" -eu Imobilia
 | `MCP_URL_PUBLICA`, `MCP_OAUTH_EMISSOR`, `MCP_OAUTH_USUARIOS` | | OAuth 2.1 (recomendado): login pelo provedor e só usuários da lista; a URL vira `/mcp`, sem segredo. Opcionais `MCP_OAUTH_AUDIENCIA`, `MCP_OAUTH_JWKS_URL` e `MCP_OAUTH_ESCOPOS`. Veja o [DOCKER.md](../../DOCKER.md#oauth-21-recomendado) |
 | `WA_DB` | `/var/lib/wa-bridge/<conta>/messages.db` | Caminho do banco gravado pela ponte |
 | `WA_CONTA` | `trabalho` | Nome da conta (aparece no nome do servidor e nas instruções ao Claude) |
+| `WA_DESCRICAO` | | Frase sobre a conta nas instruções ao Claude (ex.: `WhatsApp do financeiro: boletos e repasses.`); sem ela, vale a padrão de `trabalho` ou `pessoal` |
 | `WA_EU` | `Eu` | Rótulo das mensagens enviadas pelo dono da conta (o mesmo `-eu` da ponte) |
 | `WA_MCP_HOST` | | Domínio público do conector, liberado na proteção contra DNS rebinding |
 | `WA_MCP_PORT` | `8765` | Porta HTTP |

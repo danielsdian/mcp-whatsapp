@@ -32,6 +32,7 @@
         "WA_MCP_TRANSPORT": "stdio",
         "WA_DB": "${user_config.banco}",
         "WA_CONTA": "${user_config.conta}",
+        "WA_DESCRICAO": "${user_config.descricao}",
         "WA_EU": "${user_config.eu}",
         "WA_AUDIOS": "${user_config.audios}",
         "WA_TRANSCRICAO_URL": "${user_config.transcricao_url}",
@@ -65,6 +66,12 @@
       "title": "Conta",
       "description": "trabalho ou pessoal (muda as instruções ao Claude).",
       "default": "trabalho",
+      "required": false
+    },
+    "descricao": {
+      "type": "string",
+      "title": "Descrição da conta",
+      "description": "Frase sobre a conta nas instruções ao Claude. Vazio = a padrão (trabalho ou pessoal).",
       "required": false
     },
     "eu": {

@@ -55,3 +55,5 @@ DESCRICOES = {
     "trabalho": "WhatsApp do trabalho da imobiliária: conversas com inquilinos, proprietários e interessados.",
     "pessoal": "WhatsApp pessoal do dono da conta.",
 }
+# Descrição própria da conta (ex.: "WhatsApp do financeiro: boletos e repasses."), para contas além das duas acima.
+DESCRICAO = os.environ.get("WA_DESCRICAO", "").strip()

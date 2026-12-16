@@ -5,12 +5,14 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 from urllib.parse import quote
 
-from app import SO_LEITURA, _mascarado, mcp
-from banco import _audio, _com_transcricao, _db, _e164, _fmt_ts, _linha, _numero, _resolver_contato
+from app import _mascarado, ferramenta
+from banco import _audio, _com_transcricao, _db, _e164, _fmt_ts, _limpo, _linha, _numero, _resolver_contato
 from config import TZ
 from mascara import mascarar_documentos
+from pydantic import Field
 
 MAX_RASCUNHO = 4000
 
@@ -23,16 +25,16 @@ def _tempo(segundos: int) -> str:
     return f"{segundos // 86400} dias"
 
 
-@mcp.tool(annotations=SO_LEITURA)
+@ferramenta("Conversas sem resposta")
 @_mascarado
-def conversas_sem_resposta(dias: int = 7, limite: int = 30) -> str:
-    """Lista conversas 1:1 cuja última mensagem foi do contato e aguarda resposta.
+def conversas_sem_resposta(
+    dias: Annotated[int, Field(ge=1, le=90, description="Só conversas cuja última mensagem caiu nessa janela.")] = 7,
+    limite: Annotated[int, Field(ge=1, le=200, description="Máximo de conversas.")] = 30,
+) -> str:
+    """Conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo (grupos ficam de fora).
 
-    Use ler_conversa para revisar o contexto e preparar_resposta apenas para gerar um rascunho enviado pelo usuário.
-    Sem pendências, devolve um aviso. Retorna as mais antigas primeiro, com tempo de espera e quantidade pendente.
-
-    dias: janela da última mensagem, de 1 a 90; padrão 7.
-    limite: máximo de conversas, de 1 a 200; padrão 30.
+    Traz nome, telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
+    Para responder, leia com ler_conversa e monte o rascunho com preparar_resposta.
     """
     dias = max(1, min(dias, 90))
     limite = max(1, min(limite, 200))
@@ -67,22 +69,22 @@ def conversas_sem_resposta(dias: int = 7, limite: int = 30) -> str:
             if len(tipo) > 220:
                 tipo = tipo[:220] + "…"
         linhas.append(
-            f"{r['name'] or '(sem nome)'} | {_e164(r['jid'])} | esperando há {_tempo(agora - r['timestamp'])} | "
+            f"{_limpo(r['name']) or '(sem nome)'} | {_e164(r['jid'])} | esperando há {_tempo(agora - r['timestamp'])} | "
             f"{r['pendentes']} mensagem(ns) sem resposta | última ({_fmt_ts(r['timestamp'])}): {tipo}{texto}"
         )
     return "\n".join(linhas)
 
 
-@mcp.tool(annotations=SO_LEITURA)
+@ferramenta("Preparar resposta (rascunho)")
 @_mascarado
-def preparar_resposta(contato: str, texto: str) -> str:
-    """Cria um rascunho seguro como link wa.me para o usuário revisar e enviar fora do conector.
+def preparar_resposta(
+    contato: Annotated[str, Field(description="Nome ou telefone de uma conversa 1:1.")],
+    texto: Annotated[str, Field(min_length=1, max_length=MAX_RASCUNHO, description="Texto do rascunho.")],
+) -> str:
+    """Monta um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
 
-    Use ler_conversa antes para conferir o contexto e não use esta ferramenta como confirmação de envio. Ela nunca
-    envia mensagens, devolve o link somente e recusa CPF, CNPJ ou dados bancários no texto.
-
-    contato: nome ou telefone de uma única conversa 1:1.
-    texto: conteúdo do rascunho, até 4000 caracteres.
+    Só para conversas 1:1; recusa texto com CPF ou CNPJ e, se o nome servir para mais de uma conversa, devolve as
+    opções. Traz as 5 últimas mensagens para conferir. Entregue o link e nunca diga que a mensagem foi enviada.
     """
     texto = texto.strip()
     if not texto:
@@ -97,7 +99,7 @@ def preparar_resposta(contato: str, texto: str) -> str:
             return f"Nenhuma conversa 1:1 encontrada para {contato!r}."
         exatos = [c for c in chats if (c["name"] or "").lower() == contato.lower()]
         if len(chats) > 1 and len(exatos) != 1:
-            opcoes = "\n".join(f"- {c['name'] or '(sem nome)'} ({_e164(c['jid'])})" for c in chats)
+            opcoes = "\n".join(f"- {_limpo(c['name']) or '(sem nome)'} ({_e164(c['jid'])})" for c in chats)
             return f"Mais de uma conversa corresponde a {contato!r}. Especifique pelo número:\n{opcoes}"
         chat = exatos[0] if exatos else chats[0]
         rows = conn.execute(
@@ -109,7 +111,7 @@ def preparar_resposta(contato: str, texto: str) -> str:
     link = f"https://wa.me/{numero}?text={quote(texto, safe='')}"
     contexto = "\n".join(_linha(r) for r in rows) or "(sem mensagens gravadas)"
     return (
-        f"Rascunho para {chat['name'] or '(sem nome)'} ({_e164(chat['jid'])}). Nada foi enviado: "
+        f"Rascunho para {_limpo(chat['name']) or '(sem nome)'} ({_e164(chat['jid'])}). Nada foi enviado: "
         "o usuário revisa e envia pelo WhatsApp.\n\n"
         f"Texto:\n{texto}\n\n"
         f"Abrir no WhatsApp com o texto preenchido:\n{link}\n\n"

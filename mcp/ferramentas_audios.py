@@ -19,10 +19,12 @@ import sys
 import urllib.error
 import urllib.request
 import uuid
+from typing import Annotated
 
 import config
-from app import LEITURA_EXTERNA, _mascarado, mcp
-from banco import _db, _e164, _fmt_ts, _tem_transcricoes
+from app import LEITURA_EXTERNA, _mascarado, ferramenta
+from banco import _db, _e164, _fmt_ts, _limpo, _tem_transcricoes
+from pydantic import Field
 
 MAX_IDS = 10
 MAX_BYTES = 16 * 1024 * 1024
@@ -73,13 +75,15 @@ def _transcrever(caminho: str, nome: str, duracao: str | None = None) -> str:
 
 
 @_mascarado
-def transcrever_audios(ids: list[str]) -> str:
-    """Transcreve até dez mensagens de voz já registradas pelo WhatsApp.
+def transcrever_audios(
+    ids: Annotated[
+        list[str], Field(min_length=1, max_length=MAX_IDS, description="Ids dos áudios, como em [áudio 0:42 #id].")
+    ],
+) -> str:
+    """Transcreve mensagens de voz que aparecem como [áudio 0:42 #id] sem texto, enviando o áudio ao serviço externo.
 
-    Use ler_conversa para obter os IDs no formato [áudio 0:42 #id]. Esta ferramenta reutiliza transcrição existente
-    ou envia o áudio ao serviço configurado em WA_TRANSCRICAO_URL; não grava uma nova transcrição no banco.
-
-    ids: IDs de áudio sem ou com #, obrigatórios e únicos por chamada.
+    Devolve uma linha por id, com o texto ou o motivo da falha (ex.: áudio antigo não baixado). Até 10 por vez:
+    peça só os que precisa ler. Áudios já transcritos aparecem em ler_conversa e buscar_mensagens.
     """
     ids = list(dict.fromkeys(i.strip().lstrip("#") for i in ids if i and i.strip()))
     if not ids:
@@ -101,7 +105,7 @@ def transcrever_audios(ids: list[str]) -> str:
             if not r:
                 linhas.append(f"#{id_}: não é uma mensagem de voz gravada.")
                 continue
-            cab = f"#{id_} [{_fmt_ts(r['timestamp'])}] {r['chat_name'] or _e164(r['chat_jid'])} | {r['sender']}"
+            cab = f"#{id_} [{_fmt_ts(r['timestamp'])}] {_limpo(r['chat_name']) or _e164(r['chat_jid'])} | {_limpo(r['sender'])}"
             if prontas and (
                 t := conn.execute(
                     "SELECT texto FROM transcricoes WHERE chat_jid = ? AND id = ?", (r["chat_jid"], id_)
@@ -126,4 +130,4 @@ def transcrever_audios(ids: list[str]) -> str:
 
 # Ferramenta desligada não é registrada (economia de tokens).
 if config.TRANSCRICAO_URL:
-    mcp.tool(annotations=LEITURA_EXTERNA)(transcrever_audios)
+    ferramenta("Transcrever áudios", LEITURA_EXTERNA)(transcrever_audios)

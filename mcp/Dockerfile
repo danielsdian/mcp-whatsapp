@@ -3,8 +3,14 @@
 FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 WA_MCP_BIND=0.0.0.0
 WORKDIR /app
-# Correções de segurança do Debian (ex.: login.defs/passwd 1:4.17.4-2+deb13u1) sem deixar cache do APT.
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+# Correções de segurança do Debian (ex.: login.defs/passwd 1:4.17.5-0+deb13u1) sem deixar cache do APT.
+# Bumpe DEBIAN_UPGRADE_REV para invalidar o cache desta camada quando sair patch no Debian.
+ARG DEBIAN_UPGRADE_REV=2026-12-18
+RUN echo "Debian upgrade rev: ${DEBIAN_UPGRADE_REV}" \
+  && apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && dpkg-query -W -f='${binary:Package} ${Version}\n' passwd login.defs \
+  && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 # Versões e hashes fixos (gerados com uv pip compile a partir de requirements.in).
 # Depois de instalar, pip, setuptools, wheel e ensurepip saem da imagem: não servem em execução e

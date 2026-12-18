@@ -150,3 +150,4 @@ Ou com Python 3.13+, depois de `pip install --require-hashes --no-deps -r requir
 cd connectors/whatsapp/bridge && go vet ./... && go test ./...
 cd connectors/whatsapp/mcp && pip install --require-hashes --no-deps -r requirements-dev.txt && python -m pytest -q
 ```
+<!-- release: imutavel -->

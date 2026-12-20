@@ -13,7 +13,7 @@
 # upstream quebra o build em vez de entrar na imagem.
 # Uso no compose: veja DOCKER.md, seção WhatsApp.
 
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS build
+FROM debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS build
 ARG WHISPER_VERSION=v1.9.6
 ARG WHISPER_COMMIT=96ec4d9823e9d0211944172da35f9f29134af990
 ARG FFMPEG_VERSION=n8.1.4
@@ -51,7 +51,7 @@ RUN cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DBUILD_SHARED_L
  && cp -a build/bin/whisper-server build/bin/*.so* /opt/whisper/ \
  && ls /opt/whisper/libggml-cpu-*.so
 
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747
 # Muda a cada semana no workflow, para o cache não segurar o apt-get upgrade.
 ARG DEBIAN_UPGRADE_REV=2026-W51
 RUN echo "debian-upgrade ${DEBIAN_UPGRADE_REV}" && apt-get update && apt-get -y upgrade && apt-get install -y --no-install-recommends libgomp1 \

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Servidor MCP somente leitura do WhatsApp (Streamable HTTP; stdio com WA_MCP_TRANSPORT=stdio), sobre o banco gravado pela ponte.
-FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+FROM python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 WA_MCP_BIND=0.0.0.0
 WORKDIR /app
 # Correções de segurança do Debian (ex.: login.defs/passwd 1:4.17.5-0+deb13u1) sem deixar cache do APT.
 # Bumpe DEBIAN_UPGRADE_REV para invalidar o cache desta camada quando sair patch no Debian.
-ARG DEBIAN_UPGRADE_REV=2026-12-18
+ARG DEBIAN_UPGRADE_REV=2026-12-20
 RUN echo "Debian upgrade rev: ${DEBIAN_UPGRADE_REV}" \
   && apt-get update \
   && apt-get upgrade -y --no-install-recommends \

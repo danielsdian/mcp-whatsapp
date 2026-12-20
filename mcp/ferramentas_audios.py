@@ -82,8 +82,8 @@ def transcrever_audios(
 ) -> str:
     """Transcreve mensagens de voz que aparecem como [áudio 0:42 #id] sem texto, enviando o áudio ao serviço externo.
 
-    Devolve uma linha por id, com o texto ou o motivo da falha (ex.: áudio antigo não baixado). Até 10 por vez:
-    peça só os que precisa ler. Áudios já transcritos aparecem em ler_conversa e buscar_mensagens.
+    ids: até 10, com ou sem #; repetidos contam uma vez. Devolve uma linha por id, com o texto ou o motivo da falha
+    (ex.: áudio antigo não baixado). Áudios já transcritos aparecem em ler_conversa e buscar_mensagens, sem custo.
     """
     ids = list(dict.fromkeys(i.strip().lstrip("#") for i in ids if i and i.strip()))
     if not ids:

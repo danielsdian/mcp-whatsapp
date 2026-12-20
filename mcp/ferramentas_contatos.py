@@ -36,8 +36,9 @@ def buscar_conversa_por_telefone(
 ) -> str:
     """Acha a conversa 1:1 de cada telefone vindo de outro sistema (ex.: o ERP), com ou sem DDI, DDD e nono dígito.
 
-    Devolve uma linha por telefone, inclusive os inválidos ou sem conversa, com nome, número, última atividade e,
-    se pedido, as últimas mensagens. Use quando já tiver os números; para procurar por nome, listar_contatos.
+    Até 50 telefones; um item com vários números separados por / ou , vale como vários. Devolve uma linha por
+    telefone, inclusive os inválidos ou sem conversa, com nome, número, última atividade e, com mensagens (0 a 20,
+    padrão 0), as últimas mensagens. Use quando já tiver os números; para procurar por nome, listar_contatos.
     """
     mensagens = max(0, min(mensagens, 20))
     entradas = [p for t in telefones for p in telefone.separar(t)]
@@ -84,7 +85,8 @@ def listar_contatos(
 ) -> str:
     """Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo: nome, telefone em E.164 e nacional, última.
 
-    Filtra por nome ou parte do número. Para cruzar telefones de outro sistema, use buscar_conversa_por_telefone.
+    busca: parte do nome ou do número; limite padrão 100, máx. 2000, com aviso quando corta. Para cruzar telefones
+    de outro sistema, use buscar_conversa_por_telefone; para incluir grupos, listar_conversas.
     """
     limite = max(1, min(limite, MAX_LINHAS))
     sql = "SELECT c.jid, c.name, c.last_message FROM chats c WHERE c.jid LIKE '%@s.whatsapp.net'"

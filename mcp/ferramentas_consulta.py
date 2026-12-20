@@ -50,8 +50,9 @@ def listar_conversas(
 ) -> str:
     """Lista conversas, inclusive grupos, da mais recente para a mais antiga: nome, telefone, última mensagem e total.
 
-    Filtra por nome ou parte do número e por atividade recente; avisa no fim quando o limite cortou a lista.
-    Para ler uma conversa, use ler_conversa; para achar um texto, buscar_mensagens; só pessoas, listar_contatos.
+    busca: parte do nome ou do número (com ou sem DDI e DDD); ativas_nos_ultimos_dias olha a última mensagem;
+    limite padrão 50, máx. 500, com aviso no fim quando corta. Para ler uma conversa, use ler_conversa; para achar
+    um texto, buscar_mensagens; só pessoas, sem grupos, listar_contatos.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -91,8 +92,9 @@ def ler_conversa(
 ) -> str:
     """Lê as mensagens de uma conversa (nome ou telefone) em ordem cronológica, com data, autor e áudios transcritos.
 
-    Traz as 100 mais recentes por padrão; de e ate limitam o período. Se o nome servir para mais de uma conversa,
-    não lê nada e devolve as opções para escolher pelo número. Para achar onde algo foi dito, use buscar_mensagens.
+    contato: nome, parte dele ou telefone; se servir para mais de uma conversa, não lê nada e devolve as opções.
+    de/ate (AAAA-MM-DD ou DD/MM/AAAA, dias inteiros) limitam o período; ultimas pega as mais recentes dele
+    (padrão 100, máx. 2000). Não use para procurar um assunto em várias conversas: isso é buscar_mensagens.
     """
     ultimas = max(1, min(ultimas, MAX_LINHAS))
     with _db() as conn:
@@ -131,8 +133,10 @@ def buscar_mensagens(
 ) -> str:
     """Busca um texto em todas as conversas, inclusive nos áudios já transcritos, das mensagens mais recentes às antigas.
 
-    Cada resultado traz data, conversa, autor e texto; pode restringir a um contato e a um período, e avisa no fim
-    quando o limite cortou resultados. Para o contexto de um achado, use ler_conversa.
+    termo: trecho literal (% e _ valem como texto). contato restringe a conversas com esse nome ou telefone (todas
+    as que baterem); de/ate como em ler_conversa; limite padrão 50, máx. 500, com aviso quando corta. Cada achado
+    traz data, conversa, autor e texto. Não use para ler uma conversa inteira (ler_conversa) nem para achar a
+    conversa de um telefone (buscar_conversa_por_telefone).
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -176,8 +180,9 @@ def mensagens_recentes(
 ) -> str:
     """Mensagens de todas as conversas nas últimas horas, agrupadas por conversa e em ordem cronológica.
 
-    Serve para resumir o período. Se passarem do limite, ficam as mais recentes e a resposta diz quantas ficaram de
-    fora. Para só as que esperam resposta, use conversas_sem_resposta; para um assunto, buscar_mensagens.
+    Serve para resumir o período: horas padrão 24, máx. 744 (31 dias); limite padrão 200, máx. 2000. Se passarem
+    do limite, ficam as mais recentes e a resposta diz quantas ficaram de fora. Para só as que esperam resposta,
+    use conversas_sem_resposta; para um assunto, buscar_mensagens.
     """
     horas = max(1, min(horas, 24 * 31))
     limite = max(1, min(limite, MAX_LINHAS))

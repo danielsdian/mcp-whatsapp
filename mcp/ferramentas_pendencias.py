@@ -33,8 +33,9 @@ def conversas_sem_resposta(
 ) -> str:
     """Conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo (grupos ficam de fora).
 
-    Traz nome, telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
-    Para responder, leia com ler_conversa e monte o rascunho com preparar_resposta.
+    dias (padrão 7, máx. 90) olha a data da última mensagem; limite padrão 30, máx. 200. Traz nome, telefone,
+    tempo de espera, quantas mensagens sem resposta e a última delas. Para responder, leia com ler_conversa e
+    monte o rascunho com preparar_resposta.
     """
     dias = max(1, min(dias, 90))
     limite = max(1, min(limite, 200))
@@ -83,8 +84,9 @@ def preparar_resposta(
 ) -> str:
     """Monta um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
 
-    Só para conversas 1:1; recusa texto com CPF ou CNPJ e, se o nome servir para mais de uma conversa, devolve as
-    opções. Traz as 5 últimas mensagens para conferir. Entregue o link e nunca diga que a mensagem foi enviada.
+    contato: nome ou telefone de uma conversa 1:1 (se servir para mais de uma, devolve as opções); texto até
+    4000 caracteres, sem CPF ou CNPJ. Traz as 5 últimas mensagens para conferir. Entregue o link e nunca diga que
+    a mensagem foi enviada.
     """
     texto = texto.strip()
     if not texto:

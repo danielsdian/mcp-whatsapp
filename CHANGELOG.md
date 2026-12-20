@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.4](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.7.3...whatsapp-v0.7.4) (2026-12-20)
+
+
+### Dependências
+
+* bump ruff from 0.16.9 to 0.17.7 in /connectors/whatsapp/mcp ([#192](https://github.com/danielsdian/mcp-imobiliarias/issues/192)) ([b712c19](https://github.com/danielsdian/mcp-imobiliarias/commit/b712c194d64df6692da436ec4f4ee88955bfc625597be74860cf95ad17e22e95))
+* **docker:** atualiza digests de python, debian, golang e invalida cache do apt/apk ([#194](https://github.com/danielsdian/mcp-imobiliarias/issues/194)) ([e8a1808](https://github.com/danielsdian/mcp-imobiliarias/commit/e8a180839e0265722516e1522b367a0699bc9a347a3e6983755307a28f537472))
+
 ## [0.7.3](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.7.2...whatsapp-v0.7.3) (2026-12-18)
 
 

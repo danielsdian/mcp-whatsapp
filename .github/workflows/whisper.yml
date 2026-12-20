@@ -1,0 +1,264 @@
+name: Imagem do whisper
+
+# Compila e publica ghcr.io/<dono>/mcp-imobiliarias/whisper (amd64 e arm64), o servidor de
+# transcrição dos áudios do WhatsApp (docker/whisper.Dockerfile), e acompanha o upstream:
+#   - agenda diária   → descobre a última release do whisper.cpp e o último patch da série do
+#                       FFmpeg fixada no Dockerfile; publica se essa combinação ainda não existe
+#                       no GHCR e, toda segunda-feira, recompila de qualquer jeito para trazer as
+#                       correções de segurança do Debian
+#   - push na main    → publica as versões fixadas no Dockerfile
+#   - pull request    → compila as duas arquiteturas e testa, sem publicar
+# Tags: :<whisper> (ex.: v1.9.6), :<whisper>-<ffmpeg>, :latest e :sha-<commit>.
+# Cada arquitetura compila num runner nativo (sem QEMU) e passa por um teste de ponta a ponta:
+# um áudio .ogg/opus convertido e transcrito pelo contêiner como uid 65534 e só leitura.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docker/whisper.Dockerfile
+      - .github/workflows/whisper.yml
+  pull_request:
+    paths:
+      - docker/whisper.Dockerfile
+      - .github/workflows/whisper.yml
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Publicar mesmo que a combinação de versões já exista"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whisper-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}/whisper
+
+jobs:
+  versoes:
+    name: versões do upstream
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      whisper: ${{ steps.v.outputs.whisper }}
+      whisper_commit: ${{ steps.v.outputs.whisper_commit }}
+      ffmpeg: ${{ steps.v.outputs.ffmpeg }}
+      ffmpeg_commit: ${{ steps.v.outputs.ffmpeg_commit }}
+      publicar: ${{ steps.v.outputs.publicar }}
+      semana: ${{ steps.v.outputs.semana }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: v
+        env:
+          EVENTO: ${{ github.event_name }}
+          FORCAR: ${{ inputs.forcar }}
+          GH_TOKEN: ${{ github.token }}
+          ATOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          arg() { sed -n "s/^ARG $1=//p" docker/whisper.Dockerfile | head -n1; }
+          # Commit para onde a tag aponta (a linha ^{} é a da tag anotada, já resolvida).
+          commit() { git ls-remote --tags "$1" "refs/tags/$2" "refs/tags/$2^{}" | sort -k2 | tail -n1 | cut -f1; }
+          whisper=$(arg WHISPER_VERSION)
+          ffmpeg=$(arg FFMPEG_VERSION)
+          if [ "$EVENTO" = schedule ] || [ "$EVENTO" = workflow_dispatch ]; then
+            whisper=$(gh api repos/ggml-org/whisper.cpp/releases/latest --jq .tag_name)
+            serie=${ffmpeg%.*}
+            ffmpeg=$(git ls-remote --tags --refs https://github.com/FFmpeg/FFmpeg "refs/tags/${serie}.*" \
+              | sed 's|.*refs/tags/||' | grep -E "^${serie//./\\.}\.[0-9]+$" | sort -V | tail -n1)
+          fi
+          for valor in "$whisper" "$ffmpeg"; do
+            [[ "$valor" =~ ^[vn][0-9]+(\.[0-9]+)+$ ]] || { echo "Versão inesperada: $valor" >&2; exit 1; }
+          done
+          whisper_commit=$(commit https://github.com/ggml-org/whisper.cpp "$whisper")
+          ffmpeg_commit=$(commit https://github.com/FFmpeg/FFmpeg "$ffmpeg")
+          publicar=false
+          case "$EVENTO" in
+            push) publicar=true ;;
+            workflow_dispatch|schedule)
+              echo "$GH_TOKEN" | docker login ghcr.io -u "$ATOR" --password-stdin >/dev/null
+              if [ "$FORCAR" = true ] || [ "$(date -u +%u)" = 1 ] \
+                 || ! docker buildx imagetools inspect "$IMAGE:$whisper-$ffmpeg" >/dev/null 2>&1; then
+                publicar=true
+              fi ;;
+          esac
+          {
+            echo "whisper=$whisper"; echo "whisper_commit=$whisper_commit"
+            echo "ffmpeg=$ffmpeg"; echo "ffmpeg_commit=$ffmpeg_commit"
+            echo "publicar=$publicar"; echo "semana=$(date -u +%G-W%V)"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    name: build e teste (${{ matrix.arch }})
+    needs: versoes
+    if: github.event_name == 'pull_request' || needs.versoes.outputs.publicar == 'true'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    env:
+      TESTE: whisper-teste:${{ matrix.arch }}
+      ARCH_TAG: ${{ needs.versoes.outputs.whisper }}-${{ needs.versoes.outputs.ffmpeg }}-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: docker
+          file: docker/whisper.Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          build-args: |
+            WHISPER_VERSION=${{ needs.versoes.outputs.whisper }}
+            WHISPER_COMMIT=${{ needs.versoes.outputs.whisper_commit }}
+            FFMPEG_VERSION=${{ needs.versoes.outputs.ffmpeg }}
+            FFMPEG_COMMIT=${{ needs.versoes.outputs.ffmpeg_commit }}
+            DEBIAN_UPGRADE_REV=${{ needs.versoes.outputs.semana }}
+          load: true
+          tags: ${{ env.TESTE }}
+          cache-from: type=gha,scope=whisper-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=whisper-${{ matrix.arch }}
+
+      # Mesmas restrições do compose do DOCKER.md: uid 65534, só leitura, tmpfs em /tmp, sem capacidades.
+      - name: Teste de ponta a ponta (ogg/opus → texto)
+        env:
+          WHISPER: ${{ needs.versoes.outputs.whisper }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p modelos
+          curl -fsSL --proto "=https" --tlsv1.2 -o modelos/ggml-tiny.en.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin
+          chmod 644 modelos/ggml-tiny.en.bin
+          curl -fsSL --proto "=https" --tlsv1.2 -o jfk.wav "https://raw.githubusercontent.com/ggml-org/whisper.cpp/${WHISPER}/samples/jfk.wav"
+          ffmpeg -loglevel error -i jfk.wav -c:a libopus -b:a 24k jfk.ogg
+          docker run -d --name whisper -p 8080:8080 --user 65534:65534 --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges -v "$PWD/modelos:/models:ro" "$TESTE" \
+            -m /models/ggml-tiny.en.bin -l en -t 2 --convert --tmp-dir /tmp \
+            --host 0.0.0.0 --port 8080 --inference-path /v1/audio/transcriptions
+          for _ in $(seq 60); do curl -fs -o /dev/null http://127.0.0.1:8080/ && break; sleep 2; done
+          resposta=$(curl -fsS -F file=@jfk.ogg -F response_format=json http://127.0.0.1:8080/v1/audio/transcriptions)
+          docker logs whisper 2>&1 | grep -iE 'load_backend|system_info' || true
+          echo "$resposta"
+          echo "$resposta" | grep -qi 'your country' || { docker logs whisper; exit 1; }
+          test "$(docker exec whisper id -u)" = 65534
+
+      - name: Varredura Trivy (CRÍTICO e ALTO)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.TESTE }}
+          format: sarif
+          output: trivy-whisper-${{ matrix.arch }}.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Publicar resultados Trivy no code scanning
+        if: github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: trivy-whisper-${{ matrix.arch }}.sarif
+          category: trivy-whisper-${{ matrix.arch }}
+
+      - name: Login no GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Mesmo build, já em cache, agora enviado com SBOM e proveniência numa tag por arquitetura.
+      - name: Push da arquitetura
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: docker
+          file: docker/whisper.Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          build-args: |
+            WHISPER_VERSION=${{ needs.versoes.outputs.whisper }}
+            WHISPER_COMMIT=${{ needs.versoes.outputs.whisper_commit }}
+            FFMPEG_VERSION=${{ needs.versoes.outputs.ffmpeg }}
+            FFMPEG_COMMIT=${{ needs.versoes.outputs.ffmpeg_commit }}
+            DEBIAN_UPGRADE_REV=${{ needs.versoes.outputs.semana }}
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.ARCH_TAG }}
+          cache-from: type=gha,scope=whisper-${{ matrix.arch }}
+          provenance: true
+          sbom: true
+
+  manifesto:
+    name: manifesto multi-arquitetura
+    needs: [versoes, build]
+    if: github.event_name != 'pull_request' && needs.versoes.outputs.publicar == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      VERSAO: ${{ needs.versoes.outputs.whisper }}-${{ needs.versoes.outputs.ffmpeg }}
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: |
+            latest=false
+          tags: |
+            type=raw,value=${{ needs.versoes.outputs.whisper }}
+            type=raw,value=${{ env.VERSAO }}
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Criar o índice amd64 + arm64
+        id: indice
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          args=()
+          while read -r tag; do [ -n "$tag" ] && args+=(-t "$tag"); done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" "$IMAGE:$VERSAO-amd64" "$IMAGE:$VERSAO-arm64"
+          digest=$(docker buildx imagetools inspect "$IMAGE:$VERSAO" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "digest=$digest" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Atestado de proveniência (Sigstore)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.indice.outputs.digest }}
+          push-to-registry: true

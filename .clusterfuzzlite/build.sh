@@ -3,5 +3,5 @@
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 
 cd "$SRC/mcp-imobiliarias/connectors/whatsapp/bridge"
-go get github.com/AdamKorcz/go-118-fuzz-build/testing@v0.0.0-20240423180207-1d179923a9b3
+go get github.com/AdamKorcz/go-118-fuzz-build/testing@v0.0.0-20250520111509-a70c2aa677fa
 compile_native_go_fuzzer . FuzzDescribe fuzz_describe

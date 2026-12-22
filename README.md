@@ -51,8 +51,8 @@ git clone https://github.com/danielsdian/mcp-whatsapp.git && cd mcp-whatsapp
 | `buscar_conversa_por_telefone` | Acha a conversa de até 50 telefones de uma vez, em qualquer formato (com ou sem DDI, DDD, zero, operadora ou nono dígito), opcionalmente com as últimas mensagens |
 | `ler_conversa` | Uma conversa em ordem cronológica, com período opcional (`de`, `ate`) e limite de mensagens; o contato pode ser nome ou telefone em qualquer formato |
 | `buscar_mensagens` | Mensagens que contêm um termo, opcionalmente de um contato e num período |
-| `mensagens_recentes` | Todas as mensagens das últimas N horas, de todas as conversas |
-| `conversas_sem_resposta` | Conversas em que a última mensagem é do contato: há quanto tempo a pessoa espera, quantas mensagens mandou e a última delas |
+| `listar_mensagens_recentes` | Todas as mensagens das últimas N horas, de todas as conversas |
+| `listar_conversas_sem_resposta` | Conversas em que a última mensagem é do contato: há quanto tempo a pessoa espera, quantas mensagens mandou e a última delas |
 | `preparar_resposta` | Rascunho de resposta com um link `wa.me` que abre a conversa com o texto preenchido. **Não envia**: você revisa e aperta enviar |
 | `transcrever_audios` | Texto de até 10 mensagens de voz, pelos ids que as conversas mostram (`[áudio 1:42 #id]`). Só existe com a [transcrição](#️-transcrição-de-áudios) ligada |
 
@@ -60,7 +60,7 @@ Datas em `AAAA-MM-DD` ou `DD/MM/AAAA`; horários em `America/Sao_Paulo`. Todas a
 
 ### Responder com rascunhos
 
-O conector não envia mensagens. Para responder, o Claude redige o texto e chama `preparar_resposta`, que devolve um link `https://wa.me/<número>?text=...`. O link abre o WhatsApp (celular ou computador) na conversa certa, com o texto preenchido: você revisa, ajusta e envia. Como quem envia é você, pelo aplicativo oficial, não há o risco de banimento de um envio automatizado. Um fluxo comum: `conversas_sem_resposta` para ver quem espera, `ler_conversa` para entender o assunto, e `preparar_resposta` para cada resposta.
+O conector não envia mensagens. Para responder, o Claude redige o texto e chama `preparar_resposta`, que devolve um link `https://wa.me/<número>?text=...`. O link abre o WhatsApp (celular ou computador) na conversa certa, com o texto preenchido: você revisa, ajusta e envia. Como quem envia é você, pelo aplicativo oficial, não há o risco de banimento de um envio automatizado. Um fluxo comum: `listar_conversas_sem_resposta` para ver quem espera, `ler_conversa` para entender o assunto, e `preparar_resposta` para cada resposta.
 
 ### Cruzar com o ERP
 

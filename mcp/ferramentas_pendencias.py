@@ -40,7 +40,7 @@ def _tempo(segundos: int) -> str:
 
 @ferramenta("Conversas sem resposta", ListaPendentes)
 @_mascarado
-def conversas_sem_resposta(
+def listar_conversas_sem_resposta(
     dias: Annotated[int, Field(ge=1, le=90, description="Só conversas cuja última mensagem caiu nessa janela.")] = 7,
     limite: Annotated[int, Field(ge=1, le=200, description="Máximo de conversas.")] = 30,
 ) -> str:
@@ -50,7 +50,7 @@ def conversas_sem_resposta(
     limite conta conversas; se houver mais, ficam as que esperam há mais tempo, sem aviso. Traz nome, telefone,
     tempo de espera, quantas mensagens sem resposta e a última delas. Para responder, leia com ler_conversa e
     monte o rascunho com preparar_resposta. Grupos e conversas já respondidas ficam de fora: use
-    mensagens_recentes ou listar_conversas.
+    listar_mensagens_recentes ou listar_conversas.
     """
     dias = max(1, min(dias, 90))
     limite = max(1, min(limite, 200))

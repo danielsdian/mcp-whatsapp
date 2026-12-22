@@ -53,13 +53,13 @@ def banco_vazio(tmp_path, monkeypatch, server):
 
 
 def test_sem_resposta_corta_audio_longo_e_mostra_dias(server, banco_vazio):
-    saida = server.conversas_sem_resposta(dias=7)
+    saida = server.listar_conversas_sem_resposta(dias=7)
     assert "(sem nome)" in saida and "esperando há 3 dias" in saida
     assert "…" in saida
 
 
 def test_mensagens_recentes_sem_nada(server, banco_vazio):
-    assert server.mensagens_recentes(horas=1) == "Nenhuma mensagem nas últimas 1 horas."
+    assert server.listar_mensagens_recentes(horas=1) == "Nenhuma mensagem nas últimas 1 horas."
 
 
 def test_preparar_resposta_sem_mensagens_e_sem_nome(server, banco_vazio):
@@ -184,7 +184,7 @@ def test_verificador_descobre_jwks_quando_nao_configurado(monkeypatch):
 
 
 def test_sem_resposta_sem_pendencias_na_janela(server, banco_vazio):
-    assert server.conversas_sem_resposta(dias=1) == "Nenhuma conversa esperando resposta nos últimos 1 dias."
+    assert server.listar_conversas_sem_resposta(dias=1) == "Nenhuma conversa esperando resposta nos últimos 1 dias."
 
 
 def test_sem_resposta_corta_texto_longo(server, tmp_path, monkeypatch):
@@ -199,7 +199,7 @@ def test_sem_resposta_corta_texto_longo(server, tmp_path, monkeypatch):
             ("T1", "5519977770001@s.whatsapp.net", "Gil", 0, int(time.time()) - 60, "texto", "y" * 250),
         )
     monkeypatch.setattr(banco, "DB_PATH", str(db))
-    assert "y" * 200 + "…" in server.conversas_sem_resposta()
+    assert "y" * 200 + "…" in server.listar_conversas_sem_resposta()
 
 
 def test_busca_por_trecho_de_numero_e_telefone_sem_forma(server):

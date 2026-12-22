@@ -205,7 +205,7 @@ def buscar_mensagens(
 
 @ferramenta("Mensagens recentes", ListaMensagens)
 @_mascarado
-def mensagens_recentes(
+def listar_mensagens_recentes(
     horas: Annotated[
         int, Field(ge=1, le=24 * 31, description="Quantas horas para trás, contadas a partir de agora.")
     ] = 24,
@@ -217,7 +217,7 @@ def mensagens_recentes(
 
     Serve para resumir o período. Lê o banco local da ponte, sem chamar o WhatsApp, e mostra o áudio já
     transcrito quando houver. Se as mensagens passarem do limite, ficam as mais recentes e a resposta diz o total.
-    Para só as conversas que esperam resposta, use conversas_sem_resposta; para um assunto, buscar_mensagens.
+    Para só as conversas que esperam resposta, use listar_conversas_sem_resposta; para um assunto, buscar_mensagens.
     """
     horas = max(1, min(horas, 24 * 31))
     limite = max(1, min(limite, MAX_LINHAS))

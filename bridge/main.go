@@ -53,10 +53,11 @@ type bridge struct {
 	audiosDias int
 	filaAudios chan pedidoAudio
 	transcr    *transcritor
+	saude      string // <data>/saude, marcado enquanto conectado (HEALTHCHECK)
 }
 
 func main() {
-	dataDir := flag.String("data", "/var/lib/wa-bridge", "pasta dos bancos (sessão e mensagens)")
+	dataDir := flag.String("data", dadosPadrao, "pasta dos bancos (sessão e mensagens)")
 	ignore := flag.String("ignore", "", "números a ignorar, separados por vírgula (ex.: 5511900000000)")
 	logLevel := flag.String("log", "INFO", "nível de log: DEBUG, INFO, WARN, ERROR")
 	nome := flag.String("nome", "Leitura", "nome do aparelho em 'Aparelhos conectados'")
@@ -66,7 +67,18 @@ func main() {
 	transcricao := flag.String("transcricao", "", "endpoint /v1/audio/transcriptions para transcrever os áudios baixados (exige -audios; chave opcional em WA_TRANSCRICAO_TOKEN)")
 	modelo := flag.String("transcricao-modelo", "whisper-1", "modelo pedido ao serviço de transcrição")
 	telefone := flag.String("telefone", "", "vincular por código: número com DDI e DDD, só dígitos (ex.: 5511900000000)")
+	saude := flag.Bool("saude", false, "só conferir se a ponte em execução está conectada (HEALTHCHECK do contêiner) e sair")
 	flag.Parse()
+
+	if *saude {
+		explicito := false
+		flag.Visit(func(f *flag.Flag) { explicito = explicito || f.Name == "data" })
+		if err := verificarSaude(*dataDir, explicito); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	log := waLog.Stdout("bridge", *logLevel, true)
 	ctx := context.Background()
@@ -109,6 +121,10 @@ func main() {
 		log.Errorf("conectando: %v", err)
 		os.Exit(1)
 	}
+
+	saudeCtx, pararSaude := context.WithCancel(ctx)
+	defer pararSaude()
+	go manterSaude(saudeCtx, b.saude, intervaloSaude, func() bool { return cli.IsConnected() && cli.IsLoggedIn() }, log.Warnf)
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
@@ -159,7 +175,12 @@ func preparar(ctx context.Context, o opcoes, log waLog.Logger) (*bridge, *store.
 		return nil, nil, fmt.Errorf("criando tabelas: %w", err)
 	}
 
-	b := &bridge{db: db, log: log, ignored: map[string]bool{}, grupos: o.grupos, eu: o.eu, nomesGrupo: map[string]string{}}
+	b := &bridge{db: db, log: log, ignored: map[string]bool{}, grupos: o.grupos, eu: o.eu, nomesGrupo: map[string]string{},
+		saude: filepath.Join(o.dados, arquivoSaude)}
+	// Marca de uma execução anterior não vale: a ponte só fica saudável depois de conectar.
+	if err := os.Remove(b.saude); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, nil, fmt.Errorf("limpando %s: %w", arquivoSaude, err)
+	}
 	for _, n := range strings.Split(o.ignorar, ",") {
 		if n = strings.TrimSpace(n); n != "" {
 			b.ignored[n] = true

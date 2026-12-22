@@ -63,4 +63,8 @@ ENV PATH=/opt/whisper:$PATH \
 # O --convert grava WAVs temporários no --tmp-dir (padrão: diretório atual); com read_only, monte tmpfs em /tmp.
 WORKDIR /tmp
 USER 65534:65534
+# GET /health do whisper-server (200 só com o modelo carregado; 503 enquanto carrega) pelo /dev/tcp do
+# bash, sem curl na imagem. Porta 8080 (a do compose do DOCKER.md); com outra --port, troque no compose.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && read -r _ status _ <&3 && [ \"$status\" = 200 ]"]
 ENTRYPOINT ["whisper-server"]

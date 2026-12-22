@@ -10,4 +10,8 @@ RUN ! grep -nE 'SendMessage|MarkRead|SendPresence|SendChatPresence' *.go \
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 COPY --from=build /wa-bridge /wa-bridge
+# Sem shell nem porta: a ponte marca <data>/saude enquanto está conectada e vinculada, e o modo -saude
+# confere a marca (unhealthy sem conexão há 3 min, ou antes do primeiro vínculo). Veja saude.go.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD ["/wa-bridge", "-saude"]
 ENTRYPOINT ["/wa-bridge"]

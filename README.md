@@ -59,6 +59,7 @@ wa-bridge -data /data -nome "Nome do aparelho" -eu Rótulo [-grupos] [-ignore 55
 | `-audios N` | Baixa as mensagens de voz dos últimos N dias para `<data>/audios/<id>.ogg` e apaga as mais velhas, para a [transcrição](#️-transcrição-de-áudios) (padrão: `0`, não baixa) |
 | `-transcricao URL` | Transcreve em segundo plano os áudios baixados (exige `-audios`), num serviço compatível com `/v1/audio/transcriptions`; chave opcional em `WA_TRANSCRICAO_TOKEN`. `-transcricao-modelo` escolhe o modelo (padrão `whisper-1`) |
 | `-telefone` | Vincula por código de 8 letras digitado no celular; sem esta opção, mostra um QR code |
+| `-saude` | Só confere se a ponte em execução está conectada (marca `<data>/saude`, atualizada a cada 30 s) e sai com `0` ou `1`; é o `HEALTHCHECK` da imagem. Sem `-data`, usa o `-data` da ponte em execução |
 
 Canais, status e listas de transmissão nunca são gravados. Códigos de saída: `2` = desvinculado pelo celular, `3` = vínculo não concluído (o contêiner não deve ficar reiniciando nesses casos).
 

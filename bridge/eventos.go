@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"os"
+	"time"
 
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
@@ -22,6 +23,11 @@ func (b *bridge) handle(evt any) {
 		os.Exit(2)
 	case *events.Connected:
 		b.log.Infof("Conectado ao WhatsApp (somente leitura).")
+		if b.saude != "" {
+			if err := marcarSaude(b.saude, time.Now()); err != nil {
+				b.log.Warnf("gravando %s: %v", arquivoSaude, err)
+			}
+		}
 	}
 }
 

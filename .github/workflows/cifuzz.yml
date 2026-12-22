@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - "connectors/whatsapp/bridge/**"
+      - ".clusterfuzzlite/**"
+      - ".github/workflows/cifuzz.yml"
 
 permissions:
   contents: read

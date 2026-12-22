@@ -15,7 +15,7 @@ def test_ferramentas_mascaram_documentos(server):
 def test_listar_e_recentes(server):
     assert "Inquilino Teste" in server.listar_conversas()
     assert "Nenhuma conversa" in server.listar_conversas(busca="Ninguém")
-    recentes = server.mensagens_recentes(horas=2)
+    recentes = server.listar_mensagens_recentes(horas=2)
     assert "reajuste" in recentes and "[imagem]" in recentes
 
 
@@ -105,14 +105,14 @@ def test_ferramentas_registradas_somente_leitura(server):
         "buscar_conversa_por_telefone",
         "listar_contatos",
         "ler_conversa",
-        "conversas_sem_resposta",
+        "listar_conversas_sem_resposta",
         "preparar_resposta",
     } <= nomes
     assert all(f.annotations and f.annotations.read_only_hint for f in ferramentas)
 
 
 def test_conversas_sem_resposta(server):
-    saida = server.conversas_sem_resposta()
+    saida = server.listar_conversas_sem_resposta()
     linhas = saida.splitlines()
     # Quem espera há mais tempo vem primeiro; quem já recebeu resposta não aparece.
     assert "Inquilino Teste" not in saida
@@ -134,3 +134,9 @@ def test_preparar_resposta_recusas(server):
     assert "Mais de uma conversa" in server.preparar_resposta("Teste", "oi")
     assert "Nenhuma conversa 1:1" in server.preparar_resposta("Grupo Condomínio", "oi")
     assert "longo demais" in server.preparar_resposta("Inquilino Teste", "x" * 4001)
+
+
+def test_ler_conversa_le_grupo_pelo_nome_com_o_autor(server):
+    texto = str(server.ler_conversa("Grupo Condomínio"))
+    assert "Síndico Teste" in texto
+    assert "Reunião de condomínio quinta" in texto

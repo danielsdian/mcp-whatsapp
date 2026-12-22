@@ -45,9 +45,9 @@ from app import mcp
 from banco import _db
 from config import OAUTH, PORT, STDIO, TOKEN, allowed_hosts
 from ferramentas_audios import transcrever_audios
-from ferramentas_consulta import buscar_mensagens, ler_conversa, listar_conversas, mensagens_recentes
+from ferramentas_consulta import buscar_mensagens, ler_conversa, listar_conversas, listar_mensagens_recentes
 from ferramentas_contatos import buscar_conversa_por_telefone, listar_contatos
-from ferramentas_pendencias import conversas_sem_resposta, preparar_resposta
+from ferramentas_pendencias import listar_conversas_sem_resposta, preparar_resposta
 from mcp.server.transport_security import TransportSecuritySettings
 
 # Importar os módulos acima registra as ferramentas em `mcp`; os nomes reexportados
@@ -61,11 +61,11 @@ __all__ = [
     "ferramentas_pendencias",
     "buscar_conversa_por_telefone",
     "buscar_mensagens",
-    "conversas_sem_resposta",
+    "listar_conversas_sem_resposta",
     "ler_conversa",
     "listar_contatos",
     "listar_conversas",
-    "mensagens_recentes",
+    "listar_mensagens_recentes",
     "preparar_resposta",
     "transcrever_audios",
 ]

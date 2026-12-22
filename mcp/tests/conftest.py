@@ -85,6 +85,16 @@ def server(tmp_path_factory):
             ),
             # Áudio longo já transcrito pela ponte (-transcricao).
             ("AUDIO3", "552190000003@s.whatsapp.net", "Fiador Antigo", 0, agora - 30, "áudio", "12:05"),
+            # Grupo: ler_conversa lê pelo nome do grupo, com o autor de cada mensagem.
+            (
+                "G1",
+                "120363000000000000@g.us",
+                "Síndico Teste",
+                0,
+                agora - 7200,
+                "texto",
+                "Reunião de condomínio quinta",
+            ),
         ]
         conn.executemany("INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)", msgs)
         conn.execute(

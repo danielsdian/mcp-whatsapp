@@ -15,11 +15,11 @@ Referência das interfaces do conector: ferramentas MCP, rotas HTTP e variáveis
 | :---- | :---- | :---- |
 | `buscar_conversa_por_telefone` | leitura | `telefones`, `mensagens?` |
 | `buscar_mensagens` | leitura | `termo`, `contato?`, `de?`, `ate?`, `limite?` |
-| `conversas_sem_resposta` | leitura | `dias?`, `limite?` |
 | `ler_conversa` | leitura | `contato`, `de?`, `ate?`, `ultimas?` |
 | `listar_contatos` | leitura | `busca?`, `limite?` |
 | `listar_conversas` | leitura | `busca?`, `ativas_nos_ultimos_dias?`, `limite?` |
-| `mensagens_recentes` | leitura | `horas?`, `limite?` |
+| `listar_conversas_sem_resposta` | leitura | `dias?`, `limite?` |
+| `listar_mensagens_recentes` | leitura | `horas?`, `limite?` |
 | `preparar_resposta` | leitura | `contato`, `texto` |
 | `transcrever_audios` | leitura | `ids` |
 

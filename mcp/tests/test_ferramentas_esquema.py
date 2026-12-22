@@ -30,10 +30,10 @@ CHAMADAS = [
     ("listar_conversas", {"limite": 2}, "conversas"),
     ("ler_conversa", {"contato": "Inquilino Teste"}, "mensagens"),
     ("buscar_mensagens", {"termo": "reajuste"}, "mensagens"),
-    ("mensagens_recentes", {"horas": 2}, "mensagens"),
+    ("listar_mensagens_recentes", {"horas": 2}, "mensagens"),
     ("buscar_conversa_por_telefone", {"telefones": ["(11) 90000-0001", "123"], "mensagens": 1}, "resultados"),
     ("listar_contatos", {"limite": 2}, "contatos"),
-    ("conversas_sem_resposta", {}, "conversas"),
+    ("listar_conversas_sem_resposta", {}, "conversas"),
     ("preparar_resposta", {"contato": "5511900000001", "texto": "Olá"}, "link"),
     ("transcrever_audios", {"ids": ["AUDIO3", "AUDIO2", "x y"]}, "audios"),
 ]
@@ -60,7 +60,7 @@ def test_contato_ambiguo_traz_opcoes(server):
 
 
 def test_campos_estruturados_detalhados(server):
-    pendentes = _chamar(server, "conversas_sem_resposta", {}).structured_content["conversas"]
+    pendentes = _chamar(server, "listar_conversas_sem_resposta", {}).structured_content["conversas"]
     assert all(p["pendentes"] >= 1 and p["ultima"]["data"] for p in pendentes)
     rascunho = _chamar(server, "preparar_resposta", {"contato": "5511900000001", "texto": "Olá"}).structured_content
     assert rascunho["enviado"] is False and rascunho["link"].startswith("https://wa.me/5511900000001?text=")
@@ -106,7 +106,7 @@ def test_limite_fora_do_intervalo_e_erro(server):
 
 
 def test_recentes_cortam_as_mais_antigas_e_avisam(server):
-    saida = server.mensagens_recentes(horas=2, limite=2)
+    saida = server.listar_mensagens_recentes(horas=2, limite=2)
     assert "Sou fiador" in saida and "reajuste" not in saida
     assert "Mostrando as 2 mais recentes de" in saida
 

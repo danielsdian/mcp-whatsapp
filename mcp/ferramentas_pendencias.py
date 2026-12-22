@@ -44,11 +44,12 @@ def conversas_sem_resposta(
     dias: Annotated[int, Field(ge=1, le=90, description="Só conversas cuja última mensagem caiu nessa janela.")] = 7,
     limite: Annotated[int, Field(ge=1, le=200, description="Máximo de conversas.")] = 30,
 ) -> str:
-    """Conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo (grupos ficam de fora).
+    """Lista as conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo às mais novas.
 
-    dias (padrão 7, máx. 90) olha a data da última mensagem; limite padrão 30, máx. 200. Traz nome, telefone,
-    tempo de espera, quantas mensagens sem resposta e a última delas. Para responder, leia com ler_conversa e
-    monte o rascunho com preparar_resposta.
+    dias olha só a data da última mensagem. Se houver mais conversas que o limite, ficam as que esperam há mais
+    tempo, sem aviso. Traz nome, telefone, tempo de espera, quantas mensagens sem resposta e a última delas. Para
+    responder, leia com ler_conversa e monte o rascunho com preparar_resposta. Grupos e conversas já respondidas
+    ficam de fora: use mensagens_recentes ou listar_conversas.
     """
     dias = max(1, min(dias, 90))
     limite = max(1, min(limite, 200))
@@ -111,9 +112,9 @@ def preparar_resposta(
 ) -> str:
     """Monta um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
 
-    contato: nome ou telefone de uma conversa 1:1 (se servir para mais de uma, devolve as opções); texto até
-    4000 caracteres, sem CPF ou CNPJ. Traz as 5 últimas mensagens para conferir. Entregue o link e nunca diga que
-    a mensagem foi enviada.
+    contato é o nome ou telefone de uma conversa 1:1; se servir para mais de uma, devolve as opções em vez do link.
+    O texto não pode ter CPF nem CNPJ. Junto do link vêm as 5 últimas mensagens, para conferir. Entregue o link e
+    nunca diga que a mensagem foi enviada. Não serve para grupos nem para ler a conversa (ler_conversa).
     """
     texto = texto.strip()
     if not texto:

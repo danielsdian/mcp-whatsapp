@@ -73,7 +73,8 @@ jobs:
               fi
             fi
             if [ "$base" = true ]; then
-              mudados="$(git diff --name-only "$ANTES" "$DEPOIS")"
+              # O arquivo de versão muda em toda release (release-please) e não mexe nas descrições.
+              mudados="$(git diff --name-only "$ANTES" "$DEPOIS" | grep -vE '(^|/)versao\.(ts|py)$' || true)"
             else
               mudados="scripts/exportar-tools.mjs"
             fi
@@ -146,6 +147,13 @@ jobs:
           done
           cat .tdqs/resumo-*.md >>"$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           if [ "$falhou" -ne 0 ]; then
+            # A cota diária do tdqs.dev (30 chamadas por conta, para os 4 repositórios) zera às 00:00 UTC
+            # e não indica defeito: se for a única falha, a execução termina com aviso.
+            falhas="$(grep -h '| falhou: ' .tdqs/resumo-*.md 2>/dev/null || true)"
+            if [ -n "$falhas" ] && ! grep -qv 'falhou: cota' <<<"$falhas"; then
+              echo "::warning::Cota diária do tdqs.dev esgotada; a avaliação fica para depois das 00:00 UTC."
+              exit 0
+            fi
             echo "::error::A avaliação TDQS falhou em ao menos um conector; veja o resumo e o artifact."
             exit 1
           fi

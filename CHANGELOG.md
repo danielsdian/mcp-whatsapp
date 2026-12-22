@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/danielsdian/mcp-whatsapp/compare/v0.9.0...v0.9.1) (2026-12-22)
+
+
+### Corrigido
+
+* **mcp:** explicar horas e limite em mensagens_recentes (rodada 3 do Glama) ([#24](https://github.com/danielsdian/mcp-whatsapp/issues/24)) ([7692e36](https://github.com/danielsdian/mcp-whatsapp/commit/7692e366a38c350082a98d5c4c7b068a2932ac8f))
+
 ## [0.9.0](https://github.com/danielsdian/mcp-whatsapp/compare/v0.8.3...v0.9.0) (2026-12-22)
 
 

@@ -62,6 +62,17 @@ def test_busca_por_telefone_sem_conversa_e_sem_ddd(server):
     assert "Inquilino Teste" in server.buscar_conversa_por_telefone(["90000-0001"])
 
 
+def test_resposta_sem_mascara_quando_desligada(server, monkeypatch):
+    monkeypatch.setenv("MCP_MASK_SENSITIVE", "false")
+    texto = server.ler_conversa("Inquilino Teste")
+    assert "529.982.247-25" in texto
+    assert "***.982.247-**" not in texto
+    busca = server.buscar_mensagens("CNPJ")
+    assert "11444777000161" in busca
+    assert "**.***.777/0001-**" not in busca
+
+
+
 def test_busca_por_telefone_traz_mensagens_mascaradas(server):
     saida = server.buscar_conversa_por_telefone(["21 9000-0003"], mensagens=5)
     assert "52998224725" not in saida and "Sou fiador" in saida

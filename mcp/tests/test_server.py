@@ -134,3 +134,9 @@ def test_preparar_resposta_recusas(server):
     assert "Mais de uma conversa" in server.preparar_resposta("Teste", "oi")
     assert "Nenhuma conversa 1:1" in server.preparar_resposta("Grupo Condomínio", "oi")
     assert "longo demais" in server.preparar_resposta("Inquilino Teste", "x" * 4001)
+
+
+def test_ler_conversa_le_grupo_pelo_nome_com_o_autor(server):
+    texto = str(server.ler_conversa("Grupo Condomínio"))
+    assert "Síndico Teste" in texto
+    assert "Reunião de condomínio quinta" in texto

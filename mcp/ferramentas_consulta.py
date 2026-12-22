@@ -27,7 +27,7 @@ from pydantic import Field
 from saidas import ConversaLida, ListaConversas, ListaMensagens
 
 Busca = Annotated[str | None, Field(description="Parte do nome ou do telefone.")]
-Contato = Annotated[str, Field(description="Nome ou telefone de uma conversa.")]
+Contato = Annotated[str, Field(description="Nome ou telefone de uma conversa, ou nome de um grupo.")]
 De = Annotated[str | None, Field(description="Início do período (AAAA-MM-DD ou DD/MM/AAAA).")]
 Ate = Annotated[str | None, Field(description="Fim do período (AAAA-MM-DD ou DD/MM/AAAA).")]
 
@@ -63,7 +63,8 @@ def listar_conversas(
     busca aceita parte do nome ou do número, com ou sem DDI e DDD; ativas_nos_ultimos_dias olha a última mensagem.
     Não há deslocamento: quando o limite corta, um aviso no fim pede para refinar a busca ou aumentar o limite.
 
-    Para ler uma conversa, use ler_conversa; para achar um texto, buscar_mensagens; só pessoas, listar_contatos.
+    Para ler uma conversa ou um grupo, use ler_conversa; para achar um texto, buscar_mensagens; só pessoas,
+    listar_contatos.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -112,6 +113,7 @@ def ler_conversa(
 ) -> str:
     """Lê as mensagens de uma conversa (nome ou telefone) em ordem cronológica, com data, autor e áudios transcritos.
 
+    Grupos também são lidos, pelo nome do grupo, e cada mensagem traz quem a escreveu.
     contato: nome, parte dele ou telefone; se servir para mais de uma conversa, não lê nada e devolve as opções.
     de/ate valem por dias inteiros; ultimas pega as mais recentes do período. Não há página seguinte: para um
     trecho antigo, use de/ate. Não use para procurar um assunto em várias conversas: isso é buscar_mensagens.

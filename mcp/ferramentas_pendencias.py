@@ -116,7 +116,8 @@ def preparar_resposta(
     contato aceita nome, parte dele ou telefone (6 dígitos ou mais) de uma conversa 1:1; se servir para mais de
     uma, o nome exato desempata, e sem ele volta a lista de opções em vez do link. texto vai inteiro e codificado
     no link, com as quebras de linha; com CPF ou CNPJ, nada é montado. Junto do link vêm as 5 últimas mensagens,
-    para conferir. Entregue o link e nunca diga que a mensagem foi enviada. Não serve para grupos.
+    para conferir. Entregue o link e nunca diga que a mensagem foi enviada: nenhuma ferramenta deste servidor
+    envia mensagens, quem envia é o usuário. Não serve para grupos, porque o link wa.me só abre conversa 1:1.
     """
     texto = texto.strip()
     if not texto:

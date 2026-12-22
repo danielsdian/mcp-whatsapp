@@ -7,7 +7,6 @@
 [![SLSA 3](https://slsa.dev/images/gh-badge-level3.svg)](https://slsa.dev)
 [![Release](https://img.shields.io/github/v/release/danielsdian/mcp-whatsapp?label=release&color=blue)](https://github.com/danielsdian/mcp-whatsapp/releases)
 [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE)
-<!-- OpenSSF Best Practices: cadastro próprio pendente (o projeto 18159 é do mcp-superlogica-imobiliarias). -->
 
 > Até a versão 0.8.0, este conector fazia parte do [mcp-superlogica-imobiliarias](https://github.com/danielsdian/mcp-superlogica-imobiliarias). Veja a [ADR 0006](docs/adr/0006-cisao-do-monorepo.md).
 

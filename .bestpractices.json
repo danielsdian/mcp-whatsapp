@@ -269,7 +269,7 @@
   "know_secure_design_status": "Met",
   "license_location_justification": "Non-trivial license location file in repository: <https://github.com/danielsdian/mcp-whatsapp/blob/main/LICENSE>.",
   "license_location_status": "Met",
-  "license_per_file_justification": "Source files (.py, .go, .sh, .mjs) carry an SPDX-License-Identifier: AGPL-3.0-only header; other files are covered by REUSE.toml, checked by the required reuse lint job.",
+  "license_per_file_justification": "Source files (.py, .go, .sh, .mjs) carry an SPDX license identifier header for AGPL-3.0-only; other files are covered by REUSE.toml, checked by the required reuse lint job.",
   "license_per_file_status": "Met",
   "maintained_justification": "Actively maintained: It is one of four sibling repositories split from danielsdian/mcp-superlogica-imobiliarias on 2026-12-22 (docs/adr/0006-cisao-do-monorepo.md). Release v0.8.1 was published the same day, and SECURITY.md sets response deadlines.",
   "maintained_status": "Met",

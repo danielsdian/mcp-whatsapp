@@ -211,6 +211,8 @@
   "description_good_status": "Met",
   "discussion_justification": "GitHub Issues and pull requests are public, searchable, URL-addressable and need no proprietary client.",
   "discussion_status": "Met",
+  "documentation_achievements_justification": "The README front page shows the OpenSSF Best Practices and Baseline badges (project 18575). https://github.com/danielsdian/mcp-whatsapp/blob/main/README.md",
+  "documentation_achievements_status": "Met",
   "documentation_architecture_justification": "ASSURANCE_CASE.md describes the architecture and trust boundaries; the shared core is documented in the monorepo (docs/ARQUITETURA.md); decisions are recorded in docs/adr. https://github.com/danielsdian/mcp-whatsapp/blob/main/ASSURANCE_CASE.md",
   "documentation_architecture_status": "Met",
   "documentation_basics_justification": "README covers installation (Claude Desktop extension, Docker, remote server), configuration, usage and LGPD/security notes. https://github.com/danielsdian/mcp-whatsapp#readme",

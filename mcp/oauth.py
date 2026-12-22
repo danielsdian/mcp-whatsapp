@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """OAuth 2.1 do servidor remoto, no mesmo modelo dos conectores Node (packages/core/src/oauth.ts).
 
 O MCP é só *resource server*: login, consentimento e emissão de tokens ficam num provedor externo

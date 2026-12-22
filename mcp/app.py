@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Instância do servidor MCP, anotação de leitura e máscara LGPD das respostas."""
 
 from __future__ import annotations

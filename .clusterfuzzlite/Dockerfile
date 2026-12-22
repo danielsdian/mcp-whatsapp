@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 FROM gcr.io/oss-fuzz-base/base-builder-go@sha256:637006806544485983266d85ac381017d622521e489ec27acd81bb8a0574f99c
 COPY bridge $SRC/mcp-whatsapp/bridge
 WORKDIR $SRC/mcp-whatsapp/bridge

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Máscara LGPD para o texto das mensagens (mesmas regras de packages/core/src/mask.ts).
 
 CPF e CNPJ formatados são sempre mascarados. Sem pontuação, só quando o dígito

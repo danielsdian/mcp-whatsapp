@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Ferramentas de contatos e cruzamento por telefone (ex.: com o cadastro do ERP)."""
 
 from __future__ import annotations

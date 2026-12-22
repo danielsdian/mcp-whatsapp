@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """HEALTHCHECK do contêiner: GET /healthz no próprio servidor, em 127.0.0.1 e sem proxy.
 
 Uso: `python saude.py` (sai com 0 se o servidor responder 200, senão 1). Lê só WA_MCP_PORT,

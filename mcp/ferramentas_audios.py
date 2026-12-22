@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Transcrição de mensagens de voz, sob demanda.
 
 A ponte (com -audios N) baixa os áudios para WA_AUDIOS/<id>.ogg e, com

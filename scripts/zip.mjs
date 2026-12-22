@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 /** Zip mínimo (deflate, sem dependências) para os pacotes .mcpb. Datas fixas: o mesmo código gera o mesmo arquivo. */
 
 import { crc32, deflateRawSync } from "node:zlib";

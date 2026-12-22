@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.1](https://github.com/danielsdian/mcp-whatsapp/compare/v0.8.0...v0.8.1) (2026-12-22)
+
+
+### Dependências
+
+* bump mcp from 2.3.0 to 2.4.0 in /mcp ([#3](https://github.com/danielsdian/mcp-whatsapp/issues/3)) ([b32affd](https://github.com/danielsdian/mcp-whatsapp/commit/b32affdbbf18b4d9ef8be6caaeec1ae571ef6399))
+* bump ruff from 0.17.7 to 0.17.8 in /mcp ([#2](https://github.com/danielsdian/mcp-whatsapp/issues/2)) ([6c24c22](https://github.com/danielsdian/mcp-whatsapp/commit/6c24c225a2a846eb5463c6b2256b0cffb78ce28b))
+
 ## [0.8.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/whatsapp-v0.7.5...whatsapp-v0.8.0) (2026-12-22)
 
 

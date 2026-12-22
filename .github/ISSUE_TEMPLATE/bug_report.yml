@@ -1,0 +1,58 @@
+name: Relatar bug
+description: Algo não funciona como esperado
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Não cole tokens, CPFs, nomes de clientes ou outros dados reais.** Troque por dados fictícios.
+  - type: dropdown
+    id: fonte
+    attributes:
+      label: Servidor afetado
+      options:
+        - superlogica-erp (ERP Superlógica)
+        - google-contatos (Google Contatos)
+        - whatsapp (WhatsApp)
+        - Instalação / Claude Desktop
+        - Docker / servidor remoto
+        - Documentação
+    validations:
+      required: true
+  - type: input
+    id: ferramenta
+    attributes:
+      label: Ferramenta
+      placeholder: "ex.: listar_contratos"
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que aconteceu?
+      description: O que você esperava e o que aconteceu de fato.
+    validations:
+      required: true
+  - type: textarea
+    id: erro
+    attributes:
+      label: Mensagem de erro ou log
+      description: Do Claude Desktop (mcp-server-*.log) ou do container. Remova dados pessoais.
+      render: text
+  - type: input
+    id: ambiente
+    attributes:
+      label: Ambiente
+      placeholder: "ex.: v0.3.0, Node 22, Windows 11, Claude Desktop"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Antes de enviar
+      options:
+        - label: Testei com a versão mais recente de `main`.
+          required: true
+        - label: Procurei issues parecidas.
+          required: true
+        - label: Removi tokens e dados pessoais.
+          required: true

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Servidor do whisper.cpp (/v1/audio/transcriptions) para a transcrição local dos áudios do WhatsApp.
-# Publicado em ghcr.io/danielsdian/mcp-imobiliarias/whisper (amd64 e arm64) pelo workflow whisper.yml,
+# Publicado em ghcr.io/danielsdian/mcp-whatsapp/whisper (amd64 e arm64) pelo workflow whisper.yml,
 # que acompanha as releases do whisper.cpp e do FFmpeg e recompila a imagem sozinho.
 # Por que não a imagem oficial (ghcr.io/ggml-org/whisper.cpp): o arm64 sai numa tag à parte, ela roda
 # como root e traz o ffmpeg completo do Ubuntu, com centenas de bibliotecas e CVEs. Esta tem:

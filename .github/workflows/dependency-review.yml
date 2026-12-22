@@ -1,0 +1,25 @@
+name: Dependency Review
+
+# Bloqueia PRs que adicionem uma dependência (pacote npm ou GitHub Action) com
+# vulnerabilidade conhecida de severidade moderada ou maior, ou marcada como
+# malware. Os limites seguem o SECURITY.md ("Prazos de correção").
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revisar mudanças de dependências
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate

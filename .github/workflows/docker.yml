@@ -1,0 +1,233 @@
+name: Imagens Docker
+
+# Publica as imagens da ponte e do MCP no GitHub Container Registry
+# (ghcr.io/<dono>/mcp-whatsapp/bridge e ghcr.io/<dono>/mcp-whatsapp/mcp) para que o
+# servidor só precise de `docker compose pull`, sem build local.
+#   - push na main          → :nightly e :sha-<commit>
+#   - release (release.yml) → :X.Y.Z, :X.Y, :X e :latest
+#   - pull request          → só build de verificação (amd64), sem publicar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "bridge/**"
+      - "mcp/**"
+      - .github/workflows/docker.yml
+  workflow_dispatch:
+  # Chamado pelo release.yml quando sai uma versão nova.
+  workflow_call:
+    inputs:
+      versao:
+        description: "Versão lançada (X.Y.Z)"
+        type: string
+        required: true
+      ref:
+        description: "Tag da release"
+        type: string
+        required: true
+
+# Só leitura no nível do workflow; cada job declara o que precisa. Quando chamado pelo
+# release.yml, cada job que usa este workflow precisa conceder a soma das permissões dos jobs
+# abaixo (contents: read, packages: write, security-events: write, id-token: write,
+# attestations: write e actions: read), senão a execução nem começa (startup_failure).
+#
+# SLSA Build Level 3: o job image compila e publica sem id-token nem attestations. Depois, com
+# o digest de cada imagem, dois jobs separados assinam a proveniência (Sigstore), gravada no
+# próprio registro:
+#   - proveniencia: gerador oficial e isolado generator_container_slsa3 (slsa-github-generator,
+#     referenciado por tag, como o projeto exige); confira com `slsa-verifier verify-image`;
+#   - atestado: atestado do GitHub (actions/attest-build-provenance), para `gh attestation verify`.
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ inputs.versao == '' }}
+
+jobs:
+  matriz:
+    name: imagens a gerar
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.m.outputs.include }}
+    steps:
+      - id: m
+        run: |
+          # Duas imagens (ponte Go e MCP Python), cada uma com o próprio Dockerfile.
+          bridge='{"connector":"bridge","context":"bridge","file":"bridge/Dockerfile"}'
+          mcp='{"connector":"mcp","context":"mcp","file":"mcp/Dockerfile"}'
+          echo "include=[$bridge,$mcp]" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: imagem (${{ matrix.connector }})
+    needs: matriz
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.matriz.outputs.include) }}
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}/${{ matrix.connector }}
+    # Build isolado da assinatura: só publica; quem assina são os jobs proveniencia e atestado.
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      # arm64 cobre servidores ARM (ex.: Ampere/Graviton); amd64 cobre o resto.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Login no GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags e labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          # latest só nas releases; o dia a dia da main sai como nightly.
+          flavor: |
+            latest=false
+          tags: |
+            type=raw,value=nightly,enable=${{ inputs.versao == '' && github.ref == 'refs/heads/main' }}
+            type=sha,format=short,enable=${{ inputs.versao == '' }}
+            type=ref,event=pr
+            type=semver,pattern={{version}},value=${{ inputs.versao }},enable=${{ inputs.versao != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.versao }},enable=${{ inputs.versao != '' }}
+            type=semver,pattern={{major}},value=${{ inputs.versao }},enable=${{ inputs.versao != '' }}
+            type=raw,value=latest,enable=${{ inputs.versao != '' }}
+          labels: |
+            org.opencontainers.image.title=mcp-whatsapp/${{ matrix.connector }}
+            org.opencontainers.image.description=Conector MCP do WhatsApp: ${{ matrix.connector }} (mcp-whatsapp)
+
+      - name: Build (e push fora de PR)
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
+          push: ${{ github.event_name != 'pull_request' }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ github.event_name == 'pull_request' && format('{0}:pr-{1}', env.IMAGE, github.sha) || steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.connector }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.connector }}
+          provenance: true
+          sbom: true
+
+      - name: Varredura Trivy (CRÍTICO e ALTO)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ github.event_name == 'pull_request' && format('{0}:pr-{1}', env.IMAGE, github.sha) || format('{0}@{1}', env.IMAGE, steps.build.outputs.digest) }}
+          format: sarif
+          output: trivy-${{ matrix.connector }}.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Publicar resultados Trivy no code scanning
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-${{ matrix.connector }}.sarif
+          category: trivy-${{ matrix.connector }}
+
+      # Digest de cada imagem para os jobs de proveniência.
+      - name: Digest para a proveniência
+        if: github.event_name != 'pull_request'
+        env:
+          CONNECTOR: ${{ matrix.connector }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          jq -n -c --arg connector "$CONNECTOR" --arg image "$IMAGE" --arg digest "$DIGEST" \
+            '{connector: $connector, image: $image, digest: $digest}' > "digest-$CONNECTOR.json"
+      - name: Guardar o digest
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.connector }}
+          path: digest-${{ matrix.connector }}.json
+          if-no-files-found: error
+          retention-days: 1
+
+  digests:
+    name: digests das imagens
+    needs: image
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      include: ${{ steps.d.outputs.include }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+      - id: d
+        run: echo "include=$(jq -s -c . digests/*.json)" >> "$GITHUB_OUTPUT"
+
+  # Proveniência SLSA v1 pelo gerador isolado do slsa-framework, assinada (Sigstore/cosign) e
+  # gravada no registro, ligada ao digest (índice multi-arquitetura).
+  proveniencia:
+    name: proveniência SLSA (${{ matrix.connector }})
+    needs: digests
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.digests.outputs.include) }}
+    permissions:
+      actions: read # o gerador lê os dados da execução
+      id-token: write # assinatura sem chave (Sigstore), só dentro do gerador
+      packages: write # grava a proveniência no ghcr.io
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@v2.1.0 # zizmor: ignore[unpinned-uses] (o gerador SLSA só aceita ref por tag)
+    with:
+      image: ${{ matrix.image }}
+      digest: ${{ matrix.digest }}
+      registry-username: ${{ github.actor }}
+    secrets:
+      registry-password: ${{ secrets.GITHUB_TOKEN }}
+
+  # Atestado do GitHub (Sigstore), também fora do job de build, gravado no registro.
+  # Confira com `gh attestation verify oci://...` (README).
+  atestado:
+    name: atestado GitHub (${{ matrix.connector }})
+    needs: digests
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.digests.outputs.include) }}
+    permissions:
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Login no GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Atestado de proveniência (Sigstore)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ matrix.image }}
+          subject-digest: ${{ matrix.digest }}
+          push-to-registry: true

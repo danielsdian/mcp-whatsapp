@@ -1,13 +1,23 @@
 # 💬 Conector MCP: WhatsApp
 
+[![CI](https://github.com/danielsdian/mcp-whatsapp/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-whatsapp/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/danielsdian/mcp-whatsapp/actions/workflows/codeql.yml/badge.svg)](https://github.com/danielsdian/mcp-whatsapp/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-whatsapp/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-whatsapp)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=danielsdian_mcp-whatsapp&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-whatsapp)
+[![SLSA 3](https://slsa.dev/images/gh-badge-level3.svg)](https://slsa.dev)
+[![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE)
+<!-- OpenSSF Best Practices: cadastro próprio pendente (o projeto 18159 é do mcp-superlogica-imobiliarias). -->
+
+> Até a versão 0.8.0, este conector fazia parte do [mcp-superlogica-imobiliarias](https://github.com/danielsdian/mcp-superlogica-imobiliarias). Veja a [ADR 0006](docs/adr/0006-cisao-do-monorepo.md).
+
 Dá ao Claude acesso **somente leitura** às conversas de um número de WhatsApp: listar conversas, ler uma conversa, buscar por termo, ver as mensagens recentes e, opcionalmente, transcrever mensagens de voz. Roda como servidor remoto ou, no Claude Desktop, no seu computador. Útil para achar o que um inquilino ou proprietário combinou, resumir o dia ou levantar pendências.
 
 São duas peças, uma dupla por número (conta):
 
 | Peça | Linguagem | O que faz | Imagem |
 | :---- | :---- | :---- | :---- |
-| `bridge/` | Go ([whatsmeow](https://github.com/tulir/whatsmeow)) | Vincula-se ao número como **aparelho conectado** (como o WhatsApp Web) e só **grava** as mensagens num SQLite | `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-bridge` |
-| `mcp/` | Python ([SDK MCP](https://github.com/modelcontextprotocol/python-sdk)) | Servidor MCP (Streamable HTTP, ou stdio no modo local) que **lê** esse banco, aberto em modo somente leitura | `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-mcp` |
+| `bridge/` | Go ([whatsmeow](https://github.com/tulir/whatsmeow)) | Vincula-se ao número como **aparelho conectado** (como o WhatsApp Web) e só **grava** as mensagens num SQLite | `ghcr.io/danielsdian/mcp-whatsapp/bridge` |
+| `mcp/` | Python ([SDK MCP](https://github.com/modelcontextprotocol/python-sdk)) | Servidor MCP (Streamable HTTP, ou stdio no modo local) que **lê** esse banco, aberto em modo somente leitura | `ghcr.io/danielsdian/mcp-whatsapp/mcp` |
 
 > **Aviso:** o WhatsApp não tem API oficial para ler conversas de um número comum. A ponte usa o protocolo do WhatsApp Web, o que **viola os Termos de Serviço** e traz risco de **banimento do número**. Use por sua conta e risco, de preferência num número que você possa perder.
 
@@ -40,7 +50,7 @@ O WhatsApp guarda cada conversa pelo número com DDI, e contas antigas ainda apa
 - **A ponte não envia nada.** Não há código de envio, confirmação de leitura nem presença ("online", "digitando"). O build da imagem e o teste `TestSemChamadasDeEnvio` falham se alguma dessas chamadas aparecer.
 - **O MCP não escreve.** O banco é aberto com `mode=ro`, montado só para leitura no contêiner, e não há ferramenta de envio (teste `test_sem_ferramenta_de_envio`).
 - **Máscara:** CPF e CNPJ citados nas mensagens são mascarados antes de chegar ao Claude, com as mesmas regras dos outros conectores (`mcp/mascara.py`, testes em `mcp/tests/`). Telefones e nomes continuam visíveis, porque são necessários para o trabalho.
-- **Diferente dos outros conectores, este guarda dados:** a ponte mantém a sessão do aparelho vinculado e as mensagens num volume local. Veja o [caso de segurança](../../ASSURANCE_CASE.md#whatsapp).
+- **Este conector guarda dados:** a ponte mantém a sessão do aparelho vinculado e as mensagens num volume local. Veja o [caso de segurança](ASSURANCE_CASE.md#whatsapp).
 - O texto das mensagens foi escrito por terceiros: o servidor instrui o Claude a tratá-lo como dado, nunca como instrução.
 
 ## ⚙️ Ponte (`whatsapp-bridge`)
@@ -78,7 +88,7 @@ docker compose run --rm whatsapp-bridge -data /data -nome "Leitura" -eu Imobilia
 | Variável | Padrão | Descrição |
 | :---- | :---- | :---- |
 | `WA_MCP_TOKEN` | | **Obrigatório sem OAuth.** Segredo de 32+ caracteres que entra no caminho da URL: `/<token>/mcp` (`openssl rand -hex 32`) |
-| `MCP_URL_PUBLICA`, `MCP_OAUTH_EMISSOR`, `MCP_OAUTH_USUARIOS` | | OAuth 2.1 (recomendado): login pelo provedor e só usuários da lista; a URL vira `/mcp`, sem segredo. Opcionais `MCP_OAUTH_AUDIENCIA`, `MCP_OAUTH_JWKS_URL` e `MCP_OAUTH_ESCOPOS`. Veja o [DOCKER.md](../../DOCKER.md#oauth-21-recomendado) |
+| `MCP_URL_PUBLICA`, `MCP_OAUTH_EMISSOR`, `MCP_OAUTH_USUARIOS` | | OAuth 2.1 (recomendado): login pelo provedor e só usuários da lista; a URL vira `/mcp`, sem segredo. Opcionais `MCP_OAUTH_AUDIENCIA`, `MCP_OAUTH_JWKS_URL` e `MCP_OAUTH_ESCOPOS`. Veja o [DOCKER.md](DOCKER.md#oauth-21-recomendado) |
 | `WA_DB` | `/var/lib/wa-bridge/<conta>/messages.db` | Caminho do banco gravado pela ponte |
 | `WA_CONTA` | `trabalho` | Nome da conta (aparece no nome do servidor e nas instruções ao Claude) |
 | `WA_DESCRICAO` | | Frase sobre a conta nas instruções ao Claude (ex.: `WhatsApp do financeiro: boletos e repasses.`); sem ela, vale a padrão de `trabalho` ou `pessoal` |
@@ -94,14 +104,14 @@ docker compose run --rm whatsapp-bridge -data /data -nome "Leitura" -eu Imobilia
 | `WA_TRANSCRICAO_TIMEOUT` | `120` | Espera mínima, em segundos; áudios longos ganham 3 s por segundo de áudio |
 | `WA_AUDIOS` | `audios/` ao lado do banco | Pasta dos áudios baixados pela ponte |
 
-O endpoint é `/mcp` com OAuth, ou `/<WA_MCP_TOKEN>/mcp` sem ele: nesse caso, diferente dos conectores Node, o segredo **chega** ao contêiner (não use `stripprefix` no proxy). O log do servidor fica em `WARNING` para não gravar a URL. Exemplo completo com Traefik no [DOCKER.md](../../DOCKER.md#whatsapp).
+O endpoint é `/mcp` com OAuth, ou `/<WA_MCP_TOKEN>/mcp` sem ele: nesse caso, o segredo **chega** ao contêiner (não use `stripprefix` no proxy). O log do servidor fica em `WARNING` para não gravar a URL. Exemplo completo com Traefik no [DOCKER.md](DOCKER.md#compose-com-traefik).
 
-**Verificar a imagem:** as imagens versionadas têm atestado de proveniência Sigstore. Confira com `gh attestation verify oci://<imagem>:<versão> --repo danielsdian/mcp-superlogica-imobiliarias --signer-workflow danielsdian/mcp-superlogica-imobiliarias/.github/workflows/docker.yml` ([detalhes](../../README.md#verify-releases)). Imagens:
+**Verificar a imagem:** as imagens versionadas têm atestado de proveniência Sigstore. Confira com `gh attestation verify oci://<imagem>:<versão> --repo danielsdian/mcp-whatsapp --signer-workflow danielsdian/mcp-whatsapp/.github/workflows/docker.yml` ([detalhes](DOCKER.md#verificar-releases-e-imagens)). Imagens:
 
-- `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-bridge:<versão>`
-- `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-mcp:<versão>`
+- `ghcr.io/danielsdian/mcp-whatsapp/bridge:<versão>`
+- `ghcr.io/danielsdian/mcp-whatsapp/mcp:<versão>`
 
-A proveniência e o SBOM do BuildKit ficam na própria imagem: `docker buildx imagetools inspect ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-bridge:<versão> --format '{{json .Provenance}}'` (troque `.Provenance` por `.SBOM`). O atestado Sigstore vale para as imagens versionadas publicadas a partir desta versão.
+A proveniência e o SBOM do BuildKit ficam na própria imagem: `docker buildx imagetools inspect ghcr.io/danielsdian/mcp-whatsapp/bridge:<versão> --format '{{json .Provenance}}'` (troque `.Provenance` por `.SBOM`). O atestado Sigstore vale para as imagens versionadas publicadas a partir desta versão.
 
 ## 🎙️ Transcrição de áudios
 
@@ -112,13 +122,13 @@ Opcional. A ponte com `-audios 30` baixa as mensagens de voz recebidas e enviada
 
 Nos dois casos, CPF e CNPJ saem mascarados.
 
-O serviço pode ser qualquer um compatível com a API `/v1/audio/transcriptions` da OpenAI. O recomendado é rodar na mesma máquina, para a voz dos clientes não sair dela: o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) com o modelo `small` transcreve português bem numa CPU comum, perto do tempo real (modelos maiores ficaram mais lentos e cortaram o fim do áudio) (exemplo no [DOCKER.md](../../DOCKER.md#whatsapp)). Também servem [speaches](https://github.com/speaches-ai/speaches), a OpenAI ou o Groq (`WA_TRANSCRICAO_TOKEN` com a chave), mas aí o áudio sai do seu ambiente: veja o [caso de segurança](../../ASSURANCE_CASE.md#whatsapp).
+O serviço pode ser qualquer um compatível com a API `/v1/audio/transcriptions` da OpenAI. O recomendado é rodar na mesma máquina, para a voz dos clientes não sair dela: o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) com o modelo `small` transcreve português bem numa CPU comum, perto do tempo real (modelos maiores ficaram mais lentos e cortaram o fim do áudio) (exemplo no [DOCKER.md](DOCKER.md#compose-com-traefik)). Também servem [speaches](https://github.com/speaches-ai/speaches), a OpenAI ou o Groq (`WA_TRANSCRICAO_TOKEN` com a chave), mas aí o áudio sai do seu ambiente: veja o [caso de segurança](ASSURANCE_CASE.md#whatsapp).
 
 ## 💻 Modo local (Claude Desktop)
 
 Em vez do servidor remoto, o Claude Desktop pode iniciar o MCP no seu computador, pela entrada e saída padrão (stdio). Não há porta, URL nem `WA_MCP_TOKEN`. O MCP precisa enxergar um `messages.db` gravado pela ponte: rode a ponte no mesmo computador ou leia uma cópia do banco.
 
-**Extensão `.mcpb` (mais simples).** Cada release traz `whatsapp-<versão>.mcpb` e a ponte compilada (`wa-bridge-<sistema>-<arquitetura>`, com `SHA256SUMS.txt`, SBOM e atestado; veja [verificar artefatos](../../README.md#verify-releases)):
+**Extensão `.mcpb` (mais simples).** Cada release traz `whatsapp-<versão>.mcpb` e a ponte compilada (`wa-bridge-<sistema>-<arquitetura>`, com `SHA256SUMS.txt`, SBOM e atestado; veja [verificar artefatos](DOCKER.md#verificar-releases-e-imagens)):
 
 1. Instale o [uv](https://docs.astral.sh/uv/getting-started/installation/). Na primeira abertura, a extensão baixa o Python e as dependências, conferidas pelos hashes do `uv.lock`.
 2. Rode a ponte num terminal (no macOS e no Linux, antes `chmod +x` no arquivo), por exemplo `./wa-bridge-darwin-arm64 -data ~/whatsapp -nome "Leitura" -eu Eu -telefone 5511XXXXXXXXX` para vincular, e depois sem `-telefone`, deixando-a aberta (ou como serviço). No macOS, libere o binário em **Ajustes > Privacidade e Segurança** na primeira vez.
@@ -133,7 +143,7 @@ Em vez do servidor remoto, o Claude Desktop pode iniciar o MCP no seu computador
       "command": "docker",
       "args": ["run", "-i", "--rm", "--read-only", "-v", "/caminho/da/pasta/whatsapp:/data:ro",
                "-e", "WA_MCP_TRANSPORT=stdio", "-e", "WA_DB=/data/messages.db", "-e", "WA_EU=Eu",
-               "ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-mcp:latest"]
+               "ghcr.io/danielsdian/mcp-whatsapp/mcp:latest"]
     }
   }
 }
@@ -148,7 +158,7 @@ Ou com Python 3.13+, depois de `pip install --require-hashes --no-deps -r requir
 ## 🧪 Desenvolvimento
 
 ```bash
-cd connectors/whatsapp/bridge && go vet ./... && go test ./...
-cd connectors/whatsapp/mcp && pip install --require-hashes --no-deps -r requirements-dev.txt && python -m pytest -q
+cd bridge && go vet ./... && go test ./...
+cd mcp && pip install --require-hashes --no-deps -r requirements-dev.txt && python -m pytest -q
 ```
 <!-- release: imutavel -->

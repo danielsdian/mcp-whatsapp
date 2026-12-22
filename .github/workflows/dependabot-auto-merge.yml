@@ -1,0 +1,39 @@
+name: Dependabot Auto-Merge
+
+on:
+  pull_request:
+    branches: [main]
+
+# Sem permissões de token, a menos que o job abaixo rode para um PR do Dependabot.
+permissions: {}
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    name: Auto-merge de PRs do Dependabot
+    runs-on: ubuntu-latest
+    # Confere o autor do PR: github.actor pode ser outro (re-execuções, pushes de terceiros).
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    permissions:
+      contents: write # fazer o merge
+      pull-requests: write # ligar o auto-merge
+    steps:
+      - name: Ler metadados do Dependabot
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+      # Só versões minor e patch; major fica para revisão humana. O merge só acontece
+      # depois que as verificações obrigatórias passam.
+      # RELEASE_PLEASE_TOKEN também como secret do Dependabot: com o GITHUB_TOKEN o push
+      # do merge não dispara Releases, Imagens Docker nem CI.
+      - name: Ligar auto-merge para minor e patch
+        if: steps.metadata.outputs.update-type == 'version-update:semver-minor' || steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}

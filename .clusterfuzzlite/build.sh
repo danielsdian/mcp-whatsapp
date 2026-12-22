@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
 
-cd "$SRC/mcp-imobiliarias/connectors/whatsapp/bridge"
+cd "$SRC/mcp-whatsapp/bridge"
 
 # A ponte é um executável (package main), e o compile_native_go_fuzzer do OSS-Fuzz
 # importa o pacote do fuzzer pelo caminho do módulo, o que um package main não permite

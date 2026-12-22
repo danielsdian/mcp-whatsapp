@@ -1,0 +1,25 @@
+name: Sugerir melhoria
+description: Uma ferramenta nova, uma fonte de dados ou uma melhoria
+title: "[Ideia]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qual problema isso resolve?
+      description: Que pergunta você gostaria de fazer ao Claude e hoje não consegue?
+      placeholder: "ex.: Quero perguntar quais inquilinos estão inadimplentes."
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta
+      description: Rota da API, campos, filtros. Links para a documentação oficial ajudam.
+  - type: checkboxes
+    id: leitura
+    attributes:
+      label: Escopo
+      options:
+        - label: Se a proposta grava dados, ela segue o modelo de escrita do projeto (prévia, confirmação do usuário e auditoria; veja o AGENTS.md).
+          required: true

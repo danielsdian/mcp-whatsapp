@@ -1,0 +1,216 @@
+name: Releases
+
+# Versionamento com o release-please:
+#   1. A cada push na main, mantém aberto um PR de release com a próxima versão
+#      (calculada pelos Conventional Commits) e o CHANGELOG.
+#   2. Ao fazer merge desse PR, cria a tag (ex.: v0.9.0) e a release no GitHub, publica as
+#      imagens da ponte e do MCP com as tags de versão e `latest` e anexa a extensão .mcpb do
+#      Claude Desktop, a ponte compilada para cada sistema, VEX (OpenVEX), SBOMs (CycloneDX, um do
+#      Python e outro da ponte Go), SHA256SUMS.txt e proveniência SLSA Build Level 3.
+#   SLSA Build Level 3: quem compila não assina. O job mcpb-whatsapp só tem `contents: read` e
+#      entrega os arquivos e os hashes; a proveniência sai do gerador oficial e isolado
+#      generator_generic_slsa3 (slsa-framework/slsa-github-generator, referenciado por tag, como o
+#      projeto exige; o Scorecard aceita essa exceção) → <tag>.intoto.jsonl, cobrindo .mcpb, SBOMs,
+#      openvex.json, SHA256SUMS.txt e os binários da ponte Go. O job anexar-whatsapp só baixa,
+#      confere os hashes, emite o atestado do GitHub (`gh attestation verify`, com o pacote Sigstore
+#      em <tag>.sigstore.json) e anexa à release.
+#   3. A release nasce como RASCUNHO (draft + force-tag-creation no release-please-config.json) e
+#      só o último job (publicar-whatsapp) publica, depois que imagens e .mcpb deram certo. Assim a
+#      release já nasce completa, o que também serve para releases imutáveis.
+# Configuração: release-please-config.json e .release-please-manifest.json.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      whatsapp: ${{ steps.rp.outputs.release_created }}
+      whatsapp_versao: ${{ steps.rp.outputs.version }}
+      whatsapp_tag: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RELEASE_PLEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
+      - id: rp
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  imagens-whatsapp:
+    name: imagens whatsapp
+    needs: release-please
+    if: needs.release-please.outputs.whatsapp == 'true'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      actions: read # o generator_container_slsa3 (chamado pelo docker.yml) lê os dados da execução
+      security-events: write # o job image do docker.yml publica o SARIF do Trivy
+    uses: ./.github/workflows/docker.yml
+    with:
+      versao: ${{ needs.release-please.outputs.whatsapp_versao }}
+      ref: ${{ needs.release-please.outputs.whatsapp_tag }}
+
+  # Build isolado: só leitura, sem id-token nem attestations (SLSA Build Level 3).
+  mcpb-whatsapp:
+    name: extensão .mcpb whatsapp
+    needs: release-please
+    if: needs.release-please.outputs.whatsapp == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      hashes: ${{ steps.hashes.outputs.hashes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.whatsapp_tag }}
+          persist-credentials: false
+      # A proveniência descreve o commit do evento (GITHUB_SHA): a tag tem de apontar para ele.
+      - name: Conferir que a tag é o commit do evento
+        env:
+          TAG: ${{ needs.release-please.outputs.whatsapp_tag }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::A tag $TAG não aponta para $GITHUB_SHA; a proveniência descreveria outro commit." >&2
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # Go para compilar a ponte e gerar o SBOM dela; sem cache na release (evita cache envenenado).
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: bridge/go.mod
+          cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run mcpb
+      # Ponte Go compilada aqui, no job só de leitura; os binários entram no SHA256SUMS.txt e, por ele,
+      # na proveniência do generator_generic_slsa3. Parâmetros reproduzíveis: CGO_ENABLED=0, -trimpath, -s -w.
+      - name: Compilar a ponte
+        working-directory: bridge
+        run: |
+          for alvo in darwin/arm64 darwin/amd64 windows/amd64 linux/amd64 linux/arm64; do
+            os=${alvo%/*}; arch=${alvo#*/}; ext=""; [ "$os" = windows ] && ext=.exe
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "../dist-mcpb/wa-bridge-$os-$arch$ext" .
+          done
+      - name: SBOM e SHA256SUMS
+        run: |
+          uv export --directory dist-mcpb/whatsapp/server --format cyclonedx1.5 --frozen --no-dev --quiet > dist-mcpb/whatsapp-sbom.cdx.json
+          # SBOM da ponte Go (módulos compilados nos binários wa-bridge-*), com versão fixa da ferramenta.
+          (cd bridge && go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0 mod -licenses -json -output ../dist-mcpb/whatsapp-bridge-sbom.cdx.json .)
+          cp .openvex.json dist-mcpb/openvex.json
+          # SHA256SUMS.txt lista os binários, os dois SBOMs e o VEX.
+          cd dist-mcpb && sha256sum *.mcpb wa-bridge-* *-sbom.cdx.json openvex.json > SHA256SUMS.txt
+      # Sujeitos da proveniência SLSA: tudo que está no SHA256SUMS.txt e o próprio SHA256SUMS.txt.
+      - id: hashes
+        name: Hashes para o gerador SLSA
+        working-directory: dist-mcpb
+        run: echo "hashes=$({ cat SHA256SUMS.txt; sha256sum SHA256SUMS.txt; } | base64 -w0)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-whatsapp
+          path: |
+            dist-mcpb/*.mcpb
+            dist-mcpb/wa-bridge-*
+            dist-mcpb/*-sbom.cdx.json
+            dist-mcpb/openvex.json
+            dist-mcpb/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 5
+
+  # Proveniência SLSA v1 assinada (Sigstore) pelo gerador isolado; vira o <tag>.intoto.jsonl da release.
+  proveniencia-whatsapp:
+    name: proveniência SLSA whatsapp
+    needs: [release-please, mcpb-whatsapp]
+    if: needs.release-please.outputs.whatsapp == 'true'
+    permissions:
+      actions: read # o gerador lê os dados da execução
+      id-token: write # assinatura sem chave (Sigstore), só dentro do gerador
+      contents: write # pedida pelo job upload-assets do gerador (desligado aqui: anexar-whatsapp anexa)
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0 # zizmor: ignore[unpinned-uses] (o gerador SLSA só aceita ref por tag)
+    with:
+      base64-subjects: ${{ needs.mcpb-whatsapp.outputs.hashes }}
+      provenance-name: ${{ needs.release-please.outputs.whatsapp_tag }}.intoto.jsonl
+      upload-assets: false
+
+  # Não compila: baixa, confere os hashes assinados, atesta (GitHub) e anexa ao rascunho.
+  anexar-whatsapp:
+    name: anexar arquivos whatsapp
+    needs: [release-please, mcpb-whatsapp, proveniencia-whatsapp]
+    if: needs.release-please.outputs.whatsapp == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-whatsapp
+          path: dist-mcpb
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.proveniencia-whatsapp.outputs.provenance-name }}
+          path: dist-mcpb
+      # Os arquivos que vão para a release são exatamente os que o gerador SLSA assinou.
+      - name: Conferir os hashes assinados
+        working-directory: dist-mcpb
+        env:
+          HASHES: ${{ needs.mcpb-whatsapp.outputs.hashes }}
+        run: |
+          echo "$HASHES" | base64 -d | sha256sum -c --strict
+          sha256sum -c --strict SHA256SUMS.txt
+      # Atestado do GitHub (Sigstore), emitido fora do job de build; confira com `gh attestation verify`.
+      - id: atestado
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist-mcpb/SHA256SUMS.txt
+      - name: Pacote Sigstore do atestado (.sigstore.json)
+        env:
+          TAG: ${{ needs.release-please.outputs.whatsapp_tag }}
+          PACOTE: ${{ steps.atestado.outputs.bundle-path }}
+        run: cp "$PACOTE" "dist-mcpb/$TAG.sigstore.json"
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.whatsapp_tag }}
+        run: |
+          gh release upload "$TAG" dist-mcpb/*.mcpb dist-mcpb/wa-bridge-* dist-mcpb/*-sbom.cdx.json dist-mcpb/openvex.json dist-mcpb/SHA256SUMS.txt dist-mcpb/*.intoto.jsonl dist-mcpb/*.sigstore.json --repo "$GITHUB_REPOSITORY" --clobber
+
+  publicar-whatsapp:
+    name: publicar release whatsapp
+    needs: [release-please, imagens-whatsapp, anexar-whatsapp]
+    if: needs.release-please.outputs.whatsapp == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Só chega aqui se imagens e arquivos (inclusive as proveniências .intoto.jsonl) foram anexados.
+      - name: Publicar o rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.whatsapp_tag }}
+        run: gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"

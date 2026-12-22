@@ -1,0 +1,220 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reuse:
+    name: conformidade SPDX/REUSE
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+
+  dco:
+    name: DCO
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' &&
+      !(startsWith(github.head_ref, 'release-please--') &&
+        github.event.pull_request.head.repo.full_name == github.repository)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: scripts/conferir-dco.sh "$BASE_SHA" "$HEAD_SHA"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DCO_PR_DE_BOT: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && '1' || '' }}
+          # Autorização do mantenedor para agentes de IA (.github/dco-autorizados.txt): só PR de branch deste repo.
+          DCO_PR_MESMO_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository && '1' || '' }}
+
+  # Depois do merge: o commit de squash na main precisa ter mantido um Signed-off-by de pessoa.
+  # Fica vermelho na main se a assinatura se perdeu (ex.: mensagem do squash trocada pela descrição do PR).
+  dco-main:
+    name: DCO (commit na main)
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'push' &&
+      !startsWith(github.event.head_commit.message, 'chore: release') &&
+      !startsWith(github.event.head_commit.message, 'build(deps') &&
+      !startsWith(github.event.head_commit.message, 'deps')
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - run: scripts/conferir-dco.sh HEAD~1 HEAD
+        env:
+          DCO_MODO: presenca
+
+  mcpb:
+    name: extensões .mcpb
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      # O pacote gera o uv.lock com o uv.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: npm ci --ignore-scripts
+      # Empacota e sobe o servidor empacotado (tools/list) com dados falsos.
+      - run: npm run mcpb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extensoes-mcpb
+          path: dist-mcpb/*.mcpb
+          retention-days: 14
+
+  # Build repetível: dois clones do mesmo commit, em pastas diferentes, geram pacotes idênticos.
+  build-repetivel:
+    name: build repetível (.mcpb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: scripts/conferir-build-repetivel.sh
+
+  bridge:
+    name: ponte Go
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bridge
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: bridge/go.mod
+          cache-dependency-path: bridge/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      # Binários anexados à release, para rodar a ponte junto da extensão .mcpb.
+      - name: Compilar para cada sistema
+        run: |
+          for alvo in darwin/arm64 darwin/amd64 windows/amd64 linux/amd64 linux/arm64; do
+            CGO_ENABLED=0 GOOS=${alvo%/*} GOARCH=${alvo#*/} go build -trimpath -ldflags="-s -w" -o /dev/null .
+          done
+
+  mcp:
+    name: MCP Python
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - run: pip install --require-hashes --no-deps --only-binary ":all:" -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: docs/INTERFACES.md em dia com as ferramentas
+        working-directory: .
+        run: node scripts/gerar-interfaces.mjs --conferir
+
+  # Cobertura de instruções (mínimo 90%) e de ramos (mínimo 80%) somadas em Python e Go.
+  cobertura:
+    name: cobertura (instruções e ramos)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: bridge/go.mod
+          cache-dependency-path: bridge/go.sum
+      - name: Python (coverage.py, com ramos)
+        working-directory: mcp
+        run: |
+          pip install --require-hashes --no-deps --only-binary :all: -r requirements-dev.txt
+          python -m coverage run --branch --source=. --omit='tests/*' -m pytest -q
+          python -m coverage json -o "$RUNNER_TEMP/python-coverage.json"
+      - name: Go (instruções)
+        working-directory: bridge
+        run: go test -coverprofile="$RUNNER_TEMP/go-coverage.out" ./...
+      # gobco mede ramos (verdadeiro e falso de cada condição) em Go; a versão é fixa e o go.sum/sumdb confere o módulo.
+      - name: Go (ramos, gobco)
+        working-directory: bridge
+        run: go run github.com/rillig/gobco@v1.3.4 -branch -stats "$RUNNER_TEMP/gobco.json" -test=-vet=off .
+      - name: Conferir os mínimos
+        run: node scripts/conferir-cobertura.mjs - "$RUNNER_TEMP/python-coverage.json" "$RUNNER_TEMP/go-coverage.out" "$RUNNER_TEMP/gobco.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Estilo do código: o job falha em qualquer violação do formatador ou do linter.
+  estilo:
+    name: estilo (scripts, Python, Go)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: "JavaScript dos scripts (Biome: formatador e linter)"
+        run: npm run lint
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: "Python (Ruff: linter e formatador)"
+        run: |
+          pip install --require-hashes --no-deps --only-binary :all: -r mcp/requirements-lint.txt
+          ruff check mcp
+          ruff format --check mcp
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: bridge/go.mod
+          cache: false
+      - name: "Go (gofmt e go vet)"
+        run: |
+          arquivos=$(gofmt -l bridge)
+          if [ -n "$arquivos" ]; then echo "Rode gofmt -w em: $arquivos"; exit 1; fi
+          cd bridge && go vet ./...
+
+  docs:
+    name: markdown
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
+        with:
+          globs: "**/*.md"

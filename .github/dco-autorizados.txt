@@ -1,0 +1,4 @@
+# Pessoas que autorizaram agentes de IA a assinar o DCO em nome delas (AGENTS.md, CONTRIBUTING.md).
+# Formato: e-mail do Signed-off-by | data da autorização | quem pode revogar.
+# Para revogar, apague a linha. O script lê este arquivo da BASE do PR, nunca do próprio PR.
+danielsdian@users.noreply.github.com | 2026-12-14 | o próprio Daniel (mantenedor)

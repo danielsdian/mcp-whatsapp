@@ -1,0 +1,18 @@
+* text=auto eol=lf
+*.ts text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+Dockerfile text eol=lf
+
+# GitHub Linguist: o lockfile é gerado pelo npm.
+package-lock.json linguist-generated=true
+*.py text eol=lf
+*.go text eol=lf
+*.sh text eol=lf
+
+# Arquivos gerados: o diff deles não conta como código escrito à mão.
+**/go.sum linguist-generated=true
+connectors/whatsapp/mcp/requirements*.txt linguist-generated=true

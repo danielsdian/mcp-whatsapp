@@ -1,0 +1,9 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/danielsdian/mcp-imobiliarias/blob/main/.openvex.json",
+  "author": "Mantenedor do mcp-imobiliarias",
+  "role": "Mantenedor",
+  "timestamp": "2026-12-14T00:00:00Z",
+  "version": 1,
+  "statements": []
+}

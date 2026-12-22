@@ -1,0 +1,77 @@
+# Como contribuir
+
+Obrigado pelo interesse em contribuir com o **mcp-whatsapp**! Correções, melhorias na máscara de dados, nas ferramentas de leitura e na documentação são bem-vindas.
+
+## Antes de começar
+
+- Leia o [README](README.md) e as regras em [`AGENTS.md`](AGENTS.md). Elas valem para pessoas e para assistentes de IA.
+- Mudanças grandes (uma ferramenta nova, um transporte novo, qualquer forma de envio) começam por uma issue, para combinar a abordagem antes do trabalho.
+- **Nunca** use conversas, números ou nomes reais em issues, testes ou PRs. Use dados fictícios e CPFs/CNPJs de teste.
+
+## Licença e autoria das contribuições
+
+O projeto é distribuído sob a [GNU AGPL-3.0](LICENSE) e o mantenedor pode oferecer, em paralelo, licenças comerciais (licenciamento duplo). Por isso:
+
+- **Sign-off (DCO) obrigatório:** cada commit precisa da linha `Signed-off-by: Seu Nome <email>` (use `git commit -s`; no editor web do GitHub ela é adicionada automaticamente). Com ela você declara, nos termos do [Developer Certificate of Origin](https://developercertificate.org/), que tem o direito de enviar o código sob a licença do projeto.
+- **Como o CI confere o DCO:** o job `DCO` (`scripts/conferir-dco.sh`) exige, em todo commit do PR, um `Signed-off-by` com o e-mail do autor ou de quem commitou, e é um check obrigatório do ruleset da `main`. O merge é por squash com a mensagem montada dos commits (`COMMIT_MESSAGES`), o que preserva os sign-offs. O job `DCO (commit na main)` confere, depois de cada merge, que o commit de squash ainda tem um `Signed-off-by` de pessoa; mantenha a linha na mensagem do squash.
+- **Isenções (as duas únicas):** (1) PR cujo **autor** é o `dependabot[bot]`: nenhuma pessoa assina esses commits e o mantenedor aprova o merge; a isenção vale pelo autor do PR, nunca pelo e-mail do commit, que qualquer um pode forjar. (2) PR de release do release-please, **só** se a branch `release-please--*` for deste repositório (PR de fork não herda a isenção): o conteúdo é só versão e changelog gerados. Os commits de merge também são ignorados.
+- **Assistentes de IA:** um `Signed-off-by` em nome de uma IA é recusado. O mantenedor (Daniel) autorizou, em 14/12/2026, que agentes de IA assinem em nome dele os commits que fazem neste repositório, e pode revogar a autorização quando quiser. A lista de quem autorizou está em `.github/dco-autorizados.txt` (lida da base do PR, nunca do próprio PR) e a autorização só vale em PR de branch deste repositório: um PR de fork nunca herda a assinatura. Contribuidores externos assinam com a própria identidade, sempre.
+- **CLA para contribuições relevantes:** como o sign-off não autoriza relicenciar o código, contribuições além de correções pequenas podem exigir a assinatura de um acordo de licença de contribuidor (CLA), que permite ao mantenedor incluir o código também nas versões com licença comercial. O mantenedor avisa no PR quando for o caso.
+<!-- REUSE-IgnoreStart -->
+- Arquivos de código (`.go`, `.py`, `.sh`, `.mjs`) começam com o cabeçalho `SPDX-License-Identifier: AGPL-3.0-only`. Mantenha esse cabeçalho em arquivos novos.
+<!-- REUSE-IgnoreEnd -->
+
+## Ambiente de desenvolvimento
+
+Requisitos: Go (versão do `bridge/go.mod`), Python 3.15 e, para empacotar a extensão `.mcpb`, Node.js 22 ou superior e o [uv](https://docs.astral.sh/uv/).
+
+```bash
+cd bridge && go vet ./... && go test ./...
+cd ../mcp && pip install --require-hashes --no-deps -r requirements-dev.txt && python -m pytest -q
+cd .. && npm ci --ignore-scripts && npm run mcpb
+```
+
+Os testes não acessam o WhatsApp nem o serviço de transcrição.
+
+## Fluxo de contribuição
+
+1. Faça um fork e crie um branch a partir de `main` (`fix/mascara-cnpj`, `feat/ferramenta-x`).
+2. Valide localmente com os comandos acima, `ruff check mcp`, `ruff format --check mcp`, `gofmt -l bridge` e `npm run lint:md`.
+3. Atualize a documentação no mesmo PR (README e, se mudar uma ferramenta, `docs/INTERFACES.md` com `npm run interfaces`). O CHANGELOG não é editado à mão.
+4. Faça commits com sign-off (`git commit -s`, veja [DCO](#licença-e-autoria-das-contribuições)).
+5. Abra o PR para `main` com título no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat: …`, `fix: …`) e preencha o modelo.
+
+## Versões e releases
+
+A versão segue o [SemVer](https://semver.org/lang/pt-BR/) e é calculada pelo [release-please](https://github.com/googleapis/release-please) a partir dos títulos dos PRs (merge por squash): `feat` sobe a versão menor; `fix` e `deps` sobem a de correção; `docs`, `ci`, `chore`, `test` e `refactor` não geram release. O merge do PR de release cria a tag `vX.Y.Z`, a release no GitHub (extensão `.mcpb`, binários da ponte, SBOMs, VEX e proveniência SLSA) e as imagens com as tags `X.Y.Z`, `X.Y`, `X` e `latest`.
+
+Até a versão 0.8.0, o conector foi desenvolvido no monorepo [`mcp-superlogica-imobiliarias`](https://github.com/danielsdian/mcp-superlogica-imobiliarias), onde ficam as tags `whatsapp-vX.Y.Z`, os atestados e o histórico assinado originais (veja a [ADR 0006](docs/adr/0006-cisao-do-monorepo.md)).
+
+## Política de testes (obrigatória)
+
+- **Toda funcionalidade nova** e **toda correção** vêm com testes automatizados no mesmo PR (a correção, com um teste que falha sem ela).
+- Todo campo sensível novo tem teste de máscara em `mcp/tests/test_mascara.py` e um caso em `test-utils/fixtures-seguranca.json`.
+- O CI roda testes, cobertura (mínimo de 90% das instruções e 80% dos ramos), estilo, lint de Markdown, REUSE e o empacotamento da extensão, e bloqueia o merge se algo falhar.
+
+## Revisão
+
+Todo PR é revisado pelo mantenedor (veja [`CODEOWNERS`](.github/CODEOWNERS) e [GOVERNANCE.md](GOVERNANCE.md)). Um PR está pronto quando o CI está verde, a mudança não enfraquece a máscara nem as fronteiras da ponte (veja o [caso de segurança](ASSURANCE_CASE.md)), traz testes e documentação e trata de um assunto só.
+
+## Dependências
+
+- Toda dependência nova precisa de justificativa no PR e licença compatível com a AGPL-3.0. Os `requirements*.txt` são gerados com hashes (`uv pip compile`) a partir dos `.in`; o `go.sum` e o `package-lock.json` também ficam no git.
+- O Dependabot propõe atualizações semanais de Go, pip, npm, GitHub Actions e das imagens Docker; o `dependency-review.yml` bloqueia dependência nova com vulnerabilidade moderada ou maior.
+
+## Governança e mantenedores
+
+O projeto tem um **mantenedor único**, [@danielsdian](https://github.com/danielsdian), que decide a direção, revisa e faz o merge de todo PR, trata os relatos de segurança e é, no dia a dia, o único com acesso a recursos sensíveis (administração do repositório, secrets, relatos privados e publicação no GHCR). Uma pessoa de confiança tem um arranjo de continuidade para o caso de o mantenedor ficar indisponível; ela não revisa PRs. Contribuidores enviam issues e PRs; assistentes de IA trabalham sob direção humana e nunca fazem merge. Papéis, decisões e continuidade: [GOVERNANCE.md](GOVERNANCE.md).
+
+## Reportar bugs e sugerir melhorias
+
+- **Bugs:** abra uma issue com o modelo [Relatar bug](https://github.com/danielsdian/mcp-whatsapp/issues/new?template=bug_report.yml). Inclua a versão, a ferramenta e a mensagem de erro, **sem tokens nem dados pessoais**.
+- **Ideias e novas ferramentas:** use o modelo [Sugerir melhoria](https://github.com/danielsdian/mcp-whatsapp/issues/new?template=feature_request.yml).
+- **Falhas de segurança:** não abra issue pública; siga a [Política de Segurança](SECURITY.md).
+
+## Código de conduta
+
+Este projeto segue o [Código de Conduta](CODE_OF_CONDUCT.md). Ao participar, você concorda em mantê-lo.

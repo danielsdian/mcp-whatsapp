@@ -1,0 +1,39 @@
+version = 1
+SPDX-PackageName = "mcp-whatsapp"
+SPDX-PackageSupplier = "Daniel Sterzeck Dian"
+SPDX-PackageDownloadLocation = "https://github.com/danielsdian/mcp-whatsapp"
+
+# Código-fonte (.py, .go, .sh, .mjs) traz o cabeçalho SPDX em cada arquivo.
+# Este bloco cobre o que não tem cabeçalho: documentação, configuração, lockfiles e fixtures.
+
+[[annotations]]
+path = [
+  "**.md",
+  "**.yml",
+  "**.yaml",
+  "**.json",
+  "**.jsonc",
+  "**.toml",
+  "**.txt",
+  "**.in",
+  "**.gitignore",
+  "**.dockerignore",
+  "**.gitattributes",
+  "**.editorconfig",
+  "**/Dockerfile",
+  "**/*.Dockerfile",
+  "**/.gitignore",
+  "**/.dockerignore",
+  "**/go.sum",
+  "**/package-lock.json",
+  "**/requirements*.txt",
+  "**/CLAUDE.md",
+  ".well-known/security.txt",
+  ".env.example",
+  ".claude/**",
+  ".github/**",
+  "LICENSE",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Daniel Sterzeck Dian e colaboradores"
+SPDX-License-Identifier = "AGPL-3.0-only"

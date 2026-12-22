@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Relatar uma vulnerabilidade
+    url: https://github.com/danielsdian/mcp-superlogica-imobiliarias/security/advisories/new
+    about: Falhas de segurança são reportadas em particular, nunca em issue pública.
+  - name: Dúvidas de uso e instalação
+    url: https://github.com/danielsdian/mcp-superlogica-imobiliarias/blob/main/.github/SUPPORT.md
+    about: Veja antes de abrir issue o guia de suporte do projeto.

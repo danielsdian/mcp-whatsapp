@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Estilo do código Python (PEP 8), conferido no CI. Veja CONTRIBUTING.md.
+line-length = 120
+target-version = "py313"
+
+[lint]
+select = ["E", "W", "F", "I"]
+# Linhas longas em textos e SQL ficam por conta do formatador, que quebra o que dá para quebrar.
+ignore = ["E501"]

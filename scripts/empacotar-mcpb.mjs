@@ -135,6 +135,11 @@ async function empacotar() {
     "manifest.json": readFileSync(join(pasta, "manifest.json")),
     LICENSE: readFileSync(join(RAIZ, "LICENSE")),
   };
+  // Ícone da extensão (manifest.icon): só um PNG na pasta do manifesto, sem subpastas.
+  if (manifesto.icon !== undefined) {
+    if (!/^[\w-]+\.png$/.test(manifesto.icon)) throw new Error(`manifest.icon inválido: ${manifesto.icon}`);
+    conteudo[manifesto.icon] = readFileSync(join(pasta, manifesto.icon));
+  }
   for (const f of arquivosServidor) conteudo[f] = readFileSync(join(saida, f));
   writeFileSync(arquivo, zipar(conteudo));
 

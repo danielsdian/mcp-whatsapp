@@ -204,7 +204,7 @@ O projeto tem um único mantenedor e procura mais gente. Para começar, escolha 
 - **Dúvidas e suporte:** veja [SUPPORT.md](.github/SUPPORT.md).
 - **Contribuir:** leia o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
 - **Segurança:** reporte vulnerabilidades em particular, conforme a [política de segurança](SECURITY.md).
-- **Governança:** [GOVERNANCE.md](GOVERNANCE.md). Mudanças em [CHANGELOG.md](CHANGELOG.md).
+- **Governança:** [GOVERNANCE.md](GOVERNANCE.md). Planos para os próximos 12 meses em [ROADMAP.md](ROADMAP.md); mudanças em [CHANGELOG.md](CHANGELOG.md).
 - **Licença:** [GNU AGPL-3.0](LICENSE) (`AGPL-3.0-only`). Você pode usar, estudar, modificar e redistribuir o código, inclusive comercialmente, desde que mantenha a mesma licença e publique o código-fonte das suas modificações, **também quando oferecer o software pela rede** (por exemplo, como serviço). Para usar sem essas obrigações, por exemplo num produto fechado, fale com o mantenedor sobre uma licença comercial.
 
 Este projeto é independente e não tem vínculo com a Meta, o WhatsApp ou a Anthropic. Os nomes são usados só para identificar os sistemas com que ele se integra.

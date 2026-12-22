@@ -5,12 +5,15 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-whatsapp/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-whatsapp)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=danielsdian_mcp-whatsapp&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=danielsdian_mcp-whatsapp)
 [![SLSA 3](https://slsa.dev/images/gh-badge-level3.svg)](https://slsa.dev)
+[![Release](https://img.shields.io/github/v/release/danielsdian/mcp-whatsapp?label=release&color=blue)](https://github.com/danielsdian/mcp-whatsapp/releases)
 [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE)
 <!-- OpenSSF Best Practices: cadastro próprio pendente (o projeto 18159 é do mcp-superlogica-imobiliarias). -->
 
 > Até a versão 0.8.0, este conector fazia parte do [mcp-superlogica-imobiliarias](https://github.com/danielsdian/mcp-superlogica-imobiliarias). Veja a [ADR 0006](docs/adr/0006-cisao-do-monorepo.md).
 
 Dá ao Claude acesso **somente leitura** às conversas de um número de WhatsApp: listar conversas, ler uma conversa, buscar por termo, ver as mensagens recentes e, opcionalmente, transcrever mensagens de voz. Roda como servidor remoto ou, no Claude Desktop, no seu computador. Útil para achar o que um inquilino ou proprietário combinou, resumir o dia ou levantar pendências.
+
+> **Família de conectores:** [mcp-superlogica-imobiliarias](https://github.com/danielsdian/mcp-superlogica-imobiliarias) (ERP Superlógica e núcleo `@danielsdian/mcp-core`) · [mcp-whatsapp](https://github.com/danielsdian/mcp-whatsapp) · [mcp-google-contatos](https://github.com/danielsdian/mcp-google-contatos) · [mcp-scaza](https://github.com/danielsdian/mcp-scaza). Com vários ligados, o próprio Claude cruza os dados entre eles.
 
 São duas peças, uma dupla por número (conta):
 
@@ -20,6 +23,23 @@ São duas peças, uma dupla por número (conta):
 | `mcp/` | Python ([SDK MCP](https://github.com/modelcontextprotocol/python-sdk)) | Servidor MCP (Streamable HTTP, ou stdio no modo local) que **lê** esse banco, aberto em modo somente leitura | `ghcr.io/danielsdian/mcp-whatsapp/mcp` |
 
 > **Aviso:** o WhatsApp não tem API oficial para ler conversas de um número comum. A ponte usa o protocolo do WhatsApp Web, o que **viola os Termos de Serviço** e traz risco de **banimento do número**. Use por sua conta e risco, de preferência num número que você possa perder.
+
+## 🌎 Overview (English)
+
+**mcp-whatsapp** is a security-first, **read-only** [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude list, read and search the conversations of a WhatsApp number, linked as a companion device by a small Go bridge. It never sends messages: replies are drafted as `wa.me` links that a person reviews and sends. CPF/CNPJ in messages are masked for LGPD before reaching the model, and releases ship [SLSA Level 3](ASSURANCE_CASE.md#conformidade-slsa-build-level-3) provenance, SBOMs and reproducible `.mcpb` builds. The bridge uses the WhatsApp Web protocol, which violates WhatsApp's Terms of Service and may get the number banned.
+
+**Quick start:** download `whatsapp-<version>.mcpb` and the bridge binary from [Releases](https://github.com/danielsdian/mcp-whatsapp/releases) ([local mode](#-modo-local-claude-desktop)), or run the Docker images ([DOCKER.md](DOCKER.md)). To build and test from source (Go and Python 3.13+):
+
+```bash
+git clone https://github.com/danielsdian/mcp-whatsapp.git && cd mcp-whatsapp
+(cd bridge && go test ./...) && (cd mcp && pip install --require-hashes --no-deps -r requirements-dev.txt && python -m pytest -q)
+```
+
+**Get help and contribute:** report bugs or ideas in [Issues](https://github.com/danielsdian/mcp-whatsapp/issues), send changes via pull request ([CONTRIBUTING.md](CONTRIBUTING.md)), and report vulnerabilities privately ([SECURITY.md](SECURITY.md)). Issues and pull requests are welcome in **Portuguese or English**. Full interface reference: [docs/INTERFACES.md](docs/INTERFACES.md).
+
+**Links rápidos:** [Ferramentas](#-ferramentas) · [Segurança](#-segurança-e-lgpd) · [Ponte](#️-ponte-whatsapp-bridge) · [Conector MCP](#️-conector-mcp-whatsapp-mcp) · [Transcrição](#️-transcrição-de-áudios) · [Claude Desktop](#-modo-local-claude-desktop) · [Docker](DOCKER.md) · [Caso de segurança](ASSURANCE_CASE.md) · [Desenvolvimento](#-desenvolvimento) · [Contribuir](#-comunidade-segurança-e-contribuição)
+
+---
 
 ## 🧰 Ferramentas
 
@@ -45,7 +65,7 @@ O conector não envia mensagens. Para responder, o Claude redige o texto e chama
 
 O WhatsApp guarda cada conversa pelo número com DDI, e contas antigas ainda aparecem sem o nono dígito do celular. Cadastros como o do ERP trazem o telefone em formatos variados (`(11) 90000-0001`, `0xx11 9000-0001`, `+55 11 90000-0001`, vários no mesmo campo). As ferramentas normalizam tudo para [E.164](https://pt.wikipedia.org/wiki/E.164) e tentam as duas formas do celular (`mcp/telefone.py`). O Claude usa os dois conectores juntos: lista as pessoas no ERP e passa os telefones para `buscar_conversa_por_telefone`, ou compara a lista de `listar_contatos` com o cadastro. O conector do WhatsApp não chama o ERP. Número sem DDD é buscado pelos 8 dígitos finais e pode achar mais de uma conversa. Áudios aparecem como `[áudio 1:42]` (com `#id` se a transcrição estiver ligada); imagens, vídeos e documentos aparecem com a legenda ou o nome do arquivo.
 
-## 🔒 Somente leitura e LGPD
+## 🔒 Segurança e LGPD
 
 - **A ponte não envia nada.** Não há código de envio, confirmação de leitura nem presença ("online", "digitando"). O build da imagem e o teste `TestSemChamadasDeEnvio` falham se alguma dessas chamadas aparecer.
 - **O MCP não escreve.** O banco é aberto com `mode=ro`, montado só para leitura no contêiner, e não há ferramenta de envio (teste `test_sem_ferramenta_de_envio`).
@@ -155,10 +175,38 @@ Ou com Python 3.13+, depois de `pip install --require-hashes --no-deps -r requir
 
 [`backup.sh`](backup.sh) faz, para cada conta em `WA_DADOS` (padrão `/srv/whatsapp`): retenção de 24 meses (`RETENCAO_MESES`), cópia diária compactada e limpeza das cópias com mais de 14 dias. Precisa do `sqlite3` no host; rode por `cron` ou timer do systemd.
 
-## 🧪 Desenvolvimento
+## 🩺 Solução de problemas
+
+- **O conector não aparece no Claude Desktop:** na extensão `.mcpb`, veja **Configurações > Extensões** (campos obrigatórios e o log da extensão). Na configuração manual, confira o caminho em `args` e reinicie o app. Logs: `%APPDATA%\Claude\logs\mcp-server-<nome>.log` (Windows) ou `~/Library/Logs/Claude/mcp-server-<nome>.log` (macOS).
+- **Conversas desatualizadas ou vazias:** o MCP só lê o `messages.db` que a ponte grava; confira se a ponte está ligada e se terminou de baixar o histórico.
+- **`transcrever_audios` não aparece:** a ferramenta só existe com a [transcrição](#️-transcrição-de-áudios) ligada (`WA_TRANSCRICAO_URL`).
+- **Container `unhealthy` no `docker compose ps`:** o `HEALTHCHECK` da imagem falhou; o que ele confere está em [DOCKER.md](DOCKER.md#operação).
+
+---
+
+## 🔧 Desenvolvimento
 
 ```bash
 cd bridge && go vet ./... && go test ./...
 cd mcp && pip install --require-hashes --no-deps -r requirements-dev.txt && python -m pytest -q
+npm ci && npm run lint:md && npm run mcpb   # Markdown e extensão .mcpb em dist-mcpb/
 ```
+
+Regras para assistentes de IA ficam em [`AGENTS.md`](AGENTS.md); a referência das interfaces, em [`docs/INTERFACES.md`](docs/INTERFACES.md).
+
+---
+
+## 🤝 Comunidade, segurança e contribuição
+
+[![Good First Issues](https://img.shields.io/github/issues/danielsdian/mcp-whatsapp/good%20first%20issue?label=good%20first%20issues&color=2E7D32)](https://github.com/danielsdian/mcp-whatsapp/labels/good%20first%20issue)
+
+O projeto tem um único mantenedor e procura mais gente. Para começar, escolha uma das issues marcadas [`good first issue`](https://github.com/danielsdian/mcp-whatsapp/labels/good%20first%20issue), leia o [guia de contribuição](CONTRIBUTING.md) (inclusive o sign-off DCO em todo commit) e abra o PR; o CI confere o resto.
+
+- **Dúvidas e suporte:** veja [SUPPORT.md](.github/SUPPORT.md).
+- **Contribuir:** leia o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
+- **Segurança:** reporte vulnerabilidades em particular, conforme a [política de segurança](SECURITY.md).
+- **Governança:** [GOVERNANCE.md](GOVERNANCE.md). Mudanças em [CHANGELOG.md](CHANGELOG.md).
+- **Licença:** [GNU AGPL-3.0](LICENSE) (`AGPL-3.0-only`). Você pode usar, estudar, modificar e redistribuir o código, inclusive comercialmente, desde que mantenha a mesma licença e publique o código-fonte das suas modificações, **também quando oferecer o software pela rede** (por exemplo, como serviço). Para usar sem essas obrigações, por exemplo num produto fechado, fale com o mantenedor sobre uma licença comercial.
+
+Este projeto é independente e não tem vínculo com a Meta, o WhatsApp ou a Anthropic. Os nomes são usados só para identificar os sistemas com que ele se integra.
 <!-- release: imutavel -->

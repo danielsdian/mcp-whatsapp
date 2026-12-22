@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.3](https://github.com/danielsdian/mcp-whatsapp/compare/v0.8.2...v0.8.3) (2026-12-22)
+
+
+### Corrigido
+
+* descrições revisadas pela avaliação do Glama ([#18](https://github.com/danielsdian/mcp-whatsapp/issues/18)) ([70f4977](https://github.com/danielsdian/mcp-whatsapp/commit/70f497792c9aada471cc63633b68a7abfdd52fe9))
+
 ## [0.8.2](https://github.com/danielsdian/mcp-whatsapp/compare/v0.8.1...v0.8.2) (2026-12-22)
 
 

@@ -38,3 +38,21 @@ def test_manifesto_coerente():
         assert chave in usados, f"{chave} não chega ao servidor"
         if "token" in chave:
             assert campo.get("sensitive"), f"{chave} deve ser sensitive"
+
+
+def test_versao_anunciada_no_handshake(server):
+    """serverInfo.version é a do conector (version.txt), não a do SDK nem vazia."""
+    versao = (PASTA / "version.txt").read_text(encoding="utf-8").strip()
+    assert server.mcp.version == versao
+
+
+def test_imagem_copia_todos_os_modulos():
+    """Módulo novo fora do COPY do Dockerfile quebra a imagem com ModuleNotFoundError."""
+    copy = next(
+        linha
+        for linha in (PASTA / "mcp" / "Dockerfile").read_text(encoding="utf-8").splitlines()
+        if linha.startswith("COPY ") and linha.rstrip().endswith("./") and ".py" in linha
+    )
+    copiados = set(copy.split()[1:-1])
+    modulos = {p.name for p in (PASTA / "mcp").glob("*.py")}
+    assert modulos <= copiados, f"faltam no COPY do Dockerfile: {sorted(modulos - copiados)}"

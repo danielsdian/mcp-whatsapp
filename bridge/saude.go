@@ -10,7 +10,9 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -121,10 +123,34 @@ func argsDaPonte(proc string, proprio int) ([]string, bool) {
 	return nil, false
 }
 
-// verificarSaude é o modo -saude: dados explícito ou o -data da ponte em execução.
-func verificarSaude(dados string, explicito bool) error {
+// acompanharSaude marca a saúde em segundo plano enquanto conectado() for verdadeiro; a função
+// devolvida para a marcação.
+func (b *bridge) acompanharSaude(ctx context.Context, intervalo time.Duration, conectado func() bool) func() {
+	ctx, parar := context.WithCancel(ctx)
+	go manterSaude(ctx, b.saude, intervalo, conectado, b.log.Warnf)
+	return parar
+}
+
+// flagDefinida diz se a flag nome foi passada na linha de comando (não só o padrão).
+func flagDefinida(fs *flag.FlagSet, nome string) bool {
+	definida := false
+	fs.Visit(func(f *flag.Flag) { definida = definida || f.Name == nome })
+	return definida
+}
+
+// modoSaude roda o -saude: escreve o motivo em saida e devolve o código de saída (0 ou 1).
+func modoSaude(dados string, explicito bool, proc string, saida io.Writer) int {
+	if err := verificarSaude(dados, explicito, proc); err != nil {
+		fmt.Fprintln(saida, err)
+		return 1
+	}
+	return 0
+}
+
+// verificarSaude confere a marca em dados ou, sem -data explícito, no -data da ponte em execução.
+func verificarSaude(dados string, explicito bool, proc string) error {
 	if !explicito {
-		args, ok := argsDaPonte("/proc", os.Getpid())
+		args, ok := argsDaPonte(proc, os.Getpid())
 		if !ok {
 			return fmt.Errorf("processo da ponte não encontrado")
 		}

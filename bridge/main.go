@@ -71,13 +71,7 @@ func main() {
 	flag.Parse()
 
 	if *saude {
-		explicito := false
-		flag.Visit(func(f *flag.Flag) { explicito = explicito || f.Name == "data" })
-		if err := verificarSaude(*dataDir, explicito); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		return
+		os.Exit(modoSaude(*dataDir, flagDefinida(flag.CommandLine, "data"), "/proc", os.Stderr))
 	}
 
 	log := waLog.Stdout("bridge", *logLevel, true)
@@ -122,9 +116,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	saudeCtx, pararSaude := context.WithCancel(ctx)
-	defer pararSaude()
-	go manterSaude(saudeCtx, b.saude, intervaloSaude, func() bool { return cli.IsConnected() && cli.IsLoggedIn() }, log.Warnf)
+	defer b.acompanharSaude(ctx, intervaloSaude, func() bool { return cli.IsConnected() && cli.IsLoggedIn() })()
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)

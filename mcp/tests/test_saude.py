@@ -69,3 +69,12 @@ def test_sem_servidor_falha():
     porta = srv.server_address[1]
     srv.server_close()
     assert not saude.verificar(porta, timeout=1)
+
+
+def test_executado_como_script_sai_com_o_codigo(servidor_local, monkeypatch):
+    import runpy
+
+    monkeypatch.setenv("WA_MCP_PORT", str(servidor_local.server_address[1]))
+    with pytest.raises(SystemExit) as saida:
+        runpy.run_path(saude.__file__, run_name="__main__")
+    assert saida.value.code == 0

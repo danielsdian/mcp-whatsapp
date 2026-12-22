@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Casos de borda das ferramentas, da configuração e do OAuth (só dados fictícios)."""
 
 import importlib

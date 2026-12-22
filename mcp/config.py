@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Configuração lida das variáveis de ambiente e da linha de comando (veja a lista em server.py)."""
 
 from __future__ import annotations

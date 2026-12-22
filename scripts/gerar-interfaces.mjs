@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 /**
  * Gera docs/INTERFACES.md, a referência das interfaces externas: ferramentas MCP (funções
  * públicas dos módulos mcp/ferramentas_*.py), rotas HTTP e variáveis de ambiente (de .env.example).

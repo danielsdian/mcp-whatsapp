@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 /**
  * Soma a cobertura de TypeScript (vitest/v8), Python (coverage.py) e Go (go test) e falha se o total
  * de instruções ficar abaixo de 90% ou o de ramos abaixo de 80% (critérios Gold do OpenSSF).

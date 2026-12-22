@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 /**
  * Gera a extensão do Claude Desktop (.mcpb) em dist-mcpb/.
  * Uso: npm run mcpb

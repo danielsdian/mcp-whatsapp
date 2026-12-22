@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Formato das respostas (outputSchema e structuredContent) de cada ferramenta.
 
 O texto continua sendo a resposta principal; estes modelos descrevem os mesmos dados em campos.

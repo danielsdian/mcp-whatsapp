@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 # Backup diário (14 cópias) e retenção de 24 meses, para cada conta.
 # WA_DADOS aponta para a pasta com uma subpasta por conta (padrão /srv/whatsapp).
 set -euo pipefail

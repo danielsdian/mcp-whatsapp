@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 
 // Funções puras da avaliação TDQS (`exportar-tools.mjs --tdqs`): argumentos, recorte, ambiente do
 // processo filho, classificação de falhas, redação de segredos, resumo em Markdown e comparação.

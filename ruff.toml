@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 # Estilo do código Python (PEP 8), conferido no CI. Veja CONTRIBUTING.md.
 line-length = 120
 target-version = "py313"

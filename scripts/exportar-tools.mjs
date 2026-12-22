@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+// Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 # Confere o sign-off (DCO) de commits. Uso: `conferir-dco.sh <base> <head>`.
 #
 # Modo padrão (PR): cada commit sem merge precisa de `Signed-off-by: Nome <email>` com o e-mail do

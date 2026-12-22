@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Entrada da extensão .mcpb: limpa o ambiente e roda o server.py em stdio.
 
 O Claude Desktop passa cada campo de user_config como variável; um campo opcional em branco

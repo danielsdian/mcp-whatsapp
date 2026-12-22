@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Telefones em E.164, para cruzar números vindos de outro sistema (ex.: o ERP) com as conversas.
 
 O WhatsApp guarda cada conversa pelo número completo, só com dígitos

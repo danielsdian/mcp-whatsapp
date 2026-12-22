@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 danielsdian e colaboradores do mcp-imobiliarias
+# Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Servidor MCP SOMENTE LEITURA sobre o banco gravado pelo wa-bridge.
 
 Expõe ao Claude ferramentas para listar conversas e contatos, buscar

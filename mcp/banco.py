@@ -149,3 +149,15 @@ def _linha(r, com_contato: bool = False) -> str:
         tipo = "" if r["kind"] == "texto" else f"[{r['kind']}] "
     prefixo = f"{_limpo(r['chat_name']) or _e164(r['chat_jid'])} | " if com_contato else ""
     return f"[{_fmt_ts(r['timestamp'])}] {prefixo}{_limpo(r['sender'])}: {tipo}{texto}"
+
+
+def _mensagem(r, com_contato: bool = False) -> dict:
+    """A mesma mensagem de `_linha`, em campos (structuredContent)."""
+    if r["kind"] == "áudio":
+        texto, tipo = _audio(r), "áudio"
+    else:
+        texto, tipo = (r["text"] or ""), r["kind"]
+    dados = {"data": _fmt_ts(r["timestamp"]), "autor": _limpo(r["sender"]), "tipo": tipo, "texto": texto}
+    if com_contato:
+        dados["conversa"] = _limpo(r["chat_name"]) or _e164(r["chat_jid"])
+    return dados

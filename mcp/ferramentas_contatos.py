@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Annotated
 
 import telefone
-from app import _mascarado, ferramenta
+from app import Resposta, _mascarado, ferramenta
 from banco import (
     _com_transcricao,
     _conversas_do_telefone,
@@ -17,16 +17,18 @@ from banco import (
     _fmt_ts,
     _limpo,
     _linha,
+    _mensagem,
     como_like,
 )
 from config import MAX_LINHAS
 from ferramentas_consulta import Busca, aviso_limite
 from pydantic import Field
+from saidas import ListaContatos, TelefonesCruzados
 
 MAX_TELEFONES = 50
 
 
-@ferramenta("Buscar conversa por telefone")
+@ferramenta("Buscar conversa por telefone", TelefonesCruzados)
 @_mascarado
 def buscar_conversa_por_telefone(
     telefones: Annotated[
@@ -47,11 +49,13 @@ def buscar_conversa_por_telefone(
     if len(entradas) > MAX_TELEFONES:
         return f"Muitos telefones ({len(entradas)}). Envie no máximo {MAX_TELEFONES} por chamada."
     blocos = []
+    resultados = []
     with _db() as conn:
         for entrada in entradas:
             tel = telefone.interpretar(entrada)
             if tel is None:
                 blocos.append(f"{entrada} → não parece um telefone válido.")
+                resultados.append({"entrada": entrada, "situacao": "inválido"})
                 continue
             normalizado = tel.e164 or f"sem DDD, final {tel.sufixo}"
             chats = _conversas_do_telefone(
@@ -61,24 +65,36 @@ def buscar_conversa_por_telefone(
             )
             if not chats:
                 blocos.append(f"{entrada} → {normalizado} → nenhuma conversa.")
+                resultados.append({"entrada": entrada, "situacao": "sem conversa", "telefone": normalizado})
                 continue
             for row in chats:
                 c = dict(row)
+                achado = {
+                    "entrada": entrada,
+                    "situacao": "encontrada",
+                    "telefone": _e164(c["jid"]),
+                    "nome": _limpo(c["name"]) or "(sem nome)",
+                    "ultima": _fmt_ts(c["last_message"] or 0),
+                    "total": c["total"],
+                }
                 linha = (
-                    f"{entrada} → {_e164(c['jid'])} → {_limpo(c['name']) or '(sem nome)'} | "
-                    f"última: {_fmt_ts(c['last_message'] or 0)} | {c['total']} mensagens"
+                    f"{entrada} → {achado['telefone']} → {achado['nome']} | "
+                    f"última: {achado['ultima']} | {achado['total']} mensagens"
                 )
                 if mensagens:
                     rows = conn.execute(
                         "SELECT *, ? AS chat_name FROM messages WHERE chat_jid = ? ORDER BY timestamp DESC LIMIT ?",
                         (c["name"], c["jid"], mensagens),
                     ).fetchall()
-                    linha += "".join(f"\n    {_linha(r)}" for r in _com_transcricao(conn, list(reversed(rows))))
+                    rows = _com_transcricao(conn, list(reversed(rows)))
+                    linha += "".join(f"\n    {_linha(r)}" for r in rows)
+                    achado["mensagens"] = [_mensagem(r) for r in rows]
                 blocos.append(linha)
-    return "\n".join(blocos)
+                resultados.append(achado)
+    return Resposta("\n".join(blocos), {"resultados": resultados})
 
 
-@ferramenta("Listar contatos")
+@ferramenta("Listar contatos", ListaContatos)
 @_mascarado
 def listar_contatos(
     busca: Busca = None, limite: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Máximo de contatos.")] = 100
@@ -104,11 +120,16 @@ def listar_contatos(
         rows = conn.execute(sql, params).fetchall()
     if not rows:
         return "Nenhum contato encontrado."
-    linhas = []
+    contatos = []
     for r in rows:
         e164 = _e164(r["jid"])
-        linhas.append(
-            f"{_limpo(r['name']) or '(sem nome)'} | {e164} | {telefone.formato_nacional(e164)} | "
-            f"última: {_fmt_ts(r['last_message'] or 0)}"
+        contatos.append(
+            {
+                "nome": _limpo(r["name"]) or "(sem nome)",
+                "telefone": e164,
+                "nacional": telefone.formato_nacional(e164),
+                "ultima": _fmt_ts(r["last_message"] or 0),
+            }
         )
-    return "\n".join(linhas) + aviso_limite(len(rows), limite)
+    texto = "\n".join(f"{c['nome']} | {c['telefone']} | {c['nacional']} | última: {c['ultima']}" for c in contatos)
+    return Resposta(texto + aviso_limite(len(rows), limite), {"contatos": contatos, "cortado": len(rows) >= limite})

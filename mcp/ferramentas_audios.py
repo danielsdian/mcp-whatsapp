@@ -22,9 +22,10 @@ import uuid
 from typing import Annotated
 
 import config
-from app import LEITURA_EXTERNA, _mascarado, ferramenta
+from app import LEITURA_EXTERNA, Resposta, _mascarado, ferramenta
 from banco import _db, _e164, _fmt_ts, _limpo, _tem_transcricoes
 from pydantic import Field
+from saidas import ListaTranscricoes
 
 MAX_IDS = 10
 MAX_BYTES = 16 * 1024 * 1024
@@ -91,11 +92,21 @@ def transcrever_audios(
     if len(ids) > MAX_IDS:
         return f"No máximo {MAX_IDS} áudios por vez."
     linhas = []
+    audios = []
+
+    def falha(id_: str, cab: str, motivo: str, info: dict | None = None) -> None:
+        linhas.append(f"{cab}: {motivo}")
+        audios.append({"id": id_, **(info or {}), "erro": motivo})
+
+    def pronto(cab: str, info: dict, texto: str) -> None:
+        linhas.append(f"{cab}: {texto.replace(chr(10), ' ⏎ ') or '(sem fala)'}")
+        audios.append({**info, "texto": texto or "(sem fala)"})
+
     with _db() as conn:
         prontas = _tem_transcricoes(conn)
         for id_ in ids:
             if not _ID.match(id_):
-                linhas.append(f"#{id_}: id inválido.")
+                falha(id_, f"#{id_}", "id inválido.")
                 continue
             r = conn.execute(
                 "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
@@ -103,31 +114,37 @@ def transcrever_audios(
                 (id_,),
             ).fetchone()
             if not r:
-                linhas.append(f"#{id_}: não é uma mensagem de voz gravada.")
+                falha(id_, f"#{id_}", "não é uma mensagem de voz gravada.")
                 continue
-            cab = f"#{id_} [{_fmt_ts(r['timestamp'])}] {_limpo(r['chat_name']) or _e164(r['chat_jid'])} | {_limpo(r['sender'])}"
+            info = {
+                "id": id_,
+                "data": _fmt_ts(r["timestamp"]),
+                "conversa": _limpo(r["chat_name"]) or _e164(r["chat_jid"]),
+                "autor": _limpo(r["sender"]),
+            }
+            cab = f"#{id_} [{info['data']}] {info['conversa']} | {info['autor']}"
             if prontas and (
                 t := conn.execute(
                     "SELECT texto FROM transcricoes WHERE chat_jid = ? AND id = ?", (r["chat_jid"], id_)
                 ).fetchone()
             ):
-                linhas.append(f"{cab}: {t['texto'].replace(chr(10), ' ⏎ ') or '(sem fala)'}")
+                pronto(cab, info, t["texto"])
                 continue
             caminho = os.path.join(config.AUDIOS_DIR, f"{id_}.ogg")
             if not os.path.isfile(caminho):
-                linhas.append(f"{cab}: áudio não baixado (a ponte guarda só os recentes, com -audios).")
+                falha(id_, cab, "áudio não baixado (a ponte guarda só os recentes, com -audios).", info)
                 continue
             try:
                 texto = _transcrever(caminho, f"{id_}.ogg", r["text"])
             except (OSError, ValueError, urllib.error.URLError) as erro:
                 # O log diz só o tipo do erro, nunca o conteúdo do áudio.
                 print(f"transcrição falhou: {type(erro).__name__}", file=sys.stderr)
-                linhas.append(f"{cab}: transcrição falhou ({type(erro).__name__}).")
+                falha(id_, cab, f"transcrição falhou ({type(erro).__name__}).", info)
                 continue
-            linhas.append(f"{cab}: {texto.replace(chr(10), ' ⏎ ') or '(sem fala)'}")
-    return "\n".join(linhas)
+            pronto(cab, info, texto)
+    return Resposta("\n".join(linhas), {"audios": audios})
 
 
 # Ferramenta desligada não é registrada (economia de tokens).
 if config.TRANSCRICAO_URL:
-    ferramenta("Transcrever áudios", LEITURA_EXTERNA)(transcrever_audios)
+    ferramenta("Transcrever áudios", ListaTranscricoes, LEITURA_EXTERNA)(transcrever_audios)

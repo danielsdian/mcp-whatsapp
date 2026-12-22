@@ -5,12 +5,15 @@
 from __future__ import annotations
 
 import functools
+import inspect
+from typing import Annotated, Any
 
 from config import CONTA, DESCRICAO, DESCRICOES, EU, OAUTH
 from mascara import mascara_ligada, mascarar_documentos
 from mcp.server.mcpserver import MCPServer
-from mcp_types import ToolAnnotations
+from mcp_types import CallToolResult, TextContent, ToolAnnotations
 from oauth import parametros_servidor
+from pydantic import BaseModel
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 
@@ -46,21 +49,64 @@ LEITURA_EXTERNA = ToolAnnotations(
 )
 
 
-def ferramenta(titulo: str, anotacoes: ToolAnnotations = SO_LEITURA):
-    """Registra uma ferramenta com título e sem structuredContent.
+class Resposta(str):
+    """Texto da resposta (o que o modelo lê) com os mesmos dados em campos, para o structuredContent.
 
-    As ferramentas devolvem texto; sem structured_output=False, o SDK repetiria a resposta inteira em
-    structuredContent ({"result": ...}) e acrescentaria um outputSchema que não diz nada.
+    Por ser `str`, quem chama a função direto (testes, scripts) continua recebendo o texto.
     """
-    return mcp.tool(title=titulo, annotations=anotacoes, structured_output=False)
+
+    dados: dict[str, Any]
+
+    def __new__(cls, texto: str, dados: dict[str, Any]) -> Resposta:
+        obj = super().__new__(cls, texto)
+        obj.dados = dados
+        return obj
+
+
+def ferramenta(titulo: str, saida: type[BaseModel], anotacoes: ToolAnnotations = SO_LEITURA):
+    """Registra uma ferramenta com título, outputSchema (`saida`) e structuredContent.
+
+    O texto segue como conteúdo principal; o structuredContent traz os mesmos dados validados por `saida`.
+    Uma resposta só de texto (nada encontrado, entrada inválida) vira `{"aviso": texto}`. A função
+    registrada no servidor é um invólucro: a original, devolvida aqui, continua retornando o texto.
+    """
+
+    def registrar(func):
+        @functools.wraps(func)
+        def chamada(*args, **kwargs):
+            r = func(*args, **kwargs)
+            dados = r.dados if isinstance(r, Resposta) else {"aviso": str(r)}
+            estruturado = saida.model_validate(dados).model_dump(mode="json", exclude_unset=True, exclude_none=True)
+            return CallToolResult(content=[TextContent(type="text", text=str(r))], structured_content=estruturado)
+
+        assinatura = inspect.signature(func, eval_str=True)
+        chamada.__signature__ = assinatura.replace(return_annotation=Annotated[CallToolResult, saida])
+        mcp.tool(title=titulo, annotations=anotacoes)(chamada)
+        return func
+
+    return registrar
+
+
+def _mascarar_dados(valor):
+    if isinstance(valor, str):
+        return mascarar_documentos(valor)
+    if isinstance(valor, dict):
+        return {k: _mascarar_dados(v) for k, v in valor.items()}
+    if isinstance(valor, list):
+        return [_mascarar_dados(v) for v in valor]
+    return valor
 
 
 def _mascarado(func):
-    """Toda resposta passa pela máscara LGPD antes de chegar ao Claude."""
+    """Toda resposta (texto e campos) passa pela máscara LGPD antes de chegar ao Claude."""
 
     @functools.wraps(func)
     def envolvido(*args, **kwargs):
         resultado = func(*args, **kwargs)
-        return mascarar_documentos(resultado) if mascara_ligada() else resultado
+        if not mascara_ligada():
+            return resultado
+        if isinstance(resultado, Resposta):
+            return Resposta(mascarar_documentos(resultado), _mascarar_dados(resultado.dados))
+        return mascarar_documentos(resultado)
 
     return envolvido

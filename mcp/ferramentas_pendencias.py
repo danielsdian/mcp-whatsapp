@@ -8,11 +8,24 @@ from datetime import datetime
 from typing import Annotated
 from urllib.parse import quote
 
-from app import _mascarado, ferramenta
-from banco import _audio, _com_transcricao, _db, _e164, _fmt_ts, _limpo, _linha, _numero, _resolver_contato
+from app import Resposta, _mascarado, ferramenta
+from banco import (
+    _audio,
+    _com_transcricao,
+    _db,
+    _e164,
+    _fmt_ts,
+    _limpo,
+    _linha,
+    _mensagem,
+    _numero,
+    _resolver_contato,
+)
 from config import TZ
+from ferramentas_consulta import _ambiguo
 from mascara import mascarar_documentos
 from pydantic import Field
+from saidas import ListaPendentes, Rascunho
 
 MAX_RASCUNHO = 4000
 
@@ -25,7 +38,7 @@ def _tempo(segundos: int) -> str:
     return f"{segundos // 86400} dias"
 
 
-@ferramenta("Conversas sem resposta")
+@ferramenta("Conversas sem resposta", ListaPendentes)
 @_mascarado
 def conversas_sem_resposta(
     dias: Annotated[int, Field(ge=1, le=90, description="Só conversas cuja última mensagem caiu nessa janela.")] = 7,
@@ -60,6 +73,7 @@ def conversas_sem_resposta(
     if not rows:
         return f"Nenhuma conversa esperando resposta nos últimos {dias} dias."
     linhas = []
+    conversas = []
     for r in rows:
         texto = (r["text"] or "").replace("\n", " ⏎ ")
         if len(texto) > 200:
@@ -69,14 +83,27 @@ def conversas_sem_resposta(
             texto, tipo = "", _audio(r)
             if len(tipo) > 220:
                 tipo = tipo[:220] + "…"
+        pendente = {
+            "nome": _limpo(r["name"]) or "(sem nome)",
+            "telefone": _e164(r["jid"]),
+            "esperando": _tempo(agora - r["timestamp"]),
+            "pendentes": r["pendentes"],
+            "ultima": {
+                "data": _fmt_ts(r["timestamp"]),
+                "autor": _limpo(r["name"]) or "(sem nome)",
+                "tipo": r["kind"],
+                "texto": tipo if r["kind"] == "áudio" else texto,
+            },
+        }
+        conversas.append(pendente)
         linhas.append(
-            f"{_limpo(r['name']) or '(sem nome)'} | {_e164(r['jid'])} | esperando há {_tempo(agora - r['timestamp'])} | "
-            f"{r['pendentes']} mensagem(ns) sem resposta | última ({_fmt_ts(r['timestamp'])}): {tipo}{texto}"
+            f"{pendente['nome']} | {pendente['telefone']} | esperando há {pendente['esperando']} | "
+            f"{r['pendentes']} mensagem(ns) sem resposta | última ({pendente['ultima']['data']}): {tipo}{texto}"
         )
-    return "\n".join(linhas)
+    return Resposta("\n".join(linhas), {"conversas": conversas})
 
 
-@ferramenta("Preparar resposta (rascunho)")
+@ferramenta("Preparar resposta (rascunho)", Rascunho)
 @_mascarado
 def preparar_resposta(
     contato: Annotated[str, Field(description="Nome ou telefone de uma conversa 1:1.")],
@@ -101,8 +128,7 @@ def preparar_resposta(
             return f"Nenhuma conversa 1:1 encontrada para {contato!r}."
         exatos = [c for c in chats if (c["name"] or "").lower() == contato.lower()]
         if len(chats) > 1 and len(exatos) != 1:
-            opcoes = "\n".join(f"- {_limpo(c['name']) or '(sem nome)'} ({_e164(c['jid'])})" for c in chats)
-            return f"Mais de uma conversa corresponde a {contato!r}. Especifique pelo número:\n{opcoes}"
+            return _ambiguo(contato, chats)
         chat = exatos[0] if exatos else chats[0]
         rows = conn.execute(
             "SELECT *, ? AS chat_name FROM messages WHERE chat_jid = ? ORDER BY timestamp DESC LIMIT 5",
@@ -112,10 +138,19 @@ def preparar_resposta(
     numero = _numero(chat["jid"])
     link = f"https://wa.me/{numero}?text={quote(texto, safe='')}"
     contexto = "\n".join(_linha(r) for r in rows) or "(sem mensagens gravadas)"
-    return (
-        f"Rascunho para {_limpo(chat['name']) or '(sem nome)'} ({_e164(chat['jid'])}). Nada foi enviado: "
+    nome, telefone = _limpo(chat["name"]) or "(sem nome)", _e164(chat["jid"])
+    return Resposta(
+        f"Rascunho para {nome} ({telefone}). Nada foi enviado: "
         "o usuário revisa e envia pelo WhatsApp.\n\n"
         f"Texto:\n{texto}\n\n"
         f"Abrir no WhatsApp com o texto preenchido:\n{link}\n\n"
-        f"Últimas mensagens da conversa:\n{contexto}"
+        f"Últimas mensagens da conversa:\n{contexto}",
+        {
+            "contato": nome,
+            "telefone": telefone,
+            "texto": texto,
+            "link": link,
+            "enviado": False,
+            "ultimas": [_mensagem(r) for r in rows],
+        },
     )

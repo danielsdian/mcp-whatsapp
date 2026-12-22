@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Annotated
 
-from app import _mascarado, ferramenta
+from app import Resposta, _mascarado, ferramenta
 from banco import (
     _com_transcricao,
     _db,
@@ -16,6 +16,7 @@ from banco import (
     _fmt_ts,
     _limpo,
     _linha,
+    _mensagem,
     _parse_data,
     _resolver_contato,
     _tem_transcricoes,
@@ -23,6 +24,7 @@ from banco import (
 )
 from config import MAX_LINHAS, TZ
 from pydantic import Field
+from saidas import ConversaLida, ListaConversas, ListaMensagens
 
 Busca = Annotated[str | None, Field(description="Parte do nome ou do telefone.")]
 Contato = Annotated[str, Field(description="Nome ou telefone de uma conversa.")]
@@ -39,7 +41,15 @@ def aviso_limite(mostradas: int, limite: int) -> str:
     )
 
 
-@ferramenta("Listar conversas")
+def _ambiguo(contato: str, chats: list) -> Resposta:
+    """Contato que serve para mais de uma conversa: devolve as opções em vez de escolher uma."""
+    opcoes = [{"nome": _limpo(c["name"]) or "(sem nome)", "telefone": _e164(c["jid"])} for c in chats]
+    aviso = f"Mais de uma conversa corresponde a {contato!r}. Especifique pelo número:"
+    lista = "\n".join(f"- {o['nome']} ({o['telefone']})" for o in opcoes)
+    return Resposta(f"{aviso}\n{lista}", {"aviso": aviso, "opcoes": opcoes})
+
+
+@ferramenta("Listar conversas", ListaConversas)
 @_mascarado
 def listar_conversas(
     busca: Busca = None,
@@ -76,13 +86,22 @@ def listar_conversas(
         rows = conn.execute(sql, params).fetchall()
     if not rows:
         return "Nenhuma conversa encontrada."
-    return "\n".join(
-        f"{_limpo(r['name']) or '(sem nome)'} | {_e164(r['jid'])} | última: {_fmt_ts(r['last_message'] or 0)} | {r['total']} mensagens"
+    conversas = [
+        {
+            "nome": _limpo(r["name"]) or "(sem nome)",
+            "telefone": _e164(r["jid"]),
+            "ultima": _fmt_ts(r["last_message"] or 0),
+            "mensagens": r["total"],
+        }
         for r in rows
+    ]
+    texto = "\n".join(
+        f"{c['nome']} | {c['telefone']} | última: {c['ultima']} | {c['mensagens']} mensagens" for c in conversas
     ) + aviso_limite(len(rows), limite)
+    return Resposta(texto, {"conversas": conversas, "cortado": len(rows) >= limite})
 
 
-@ferramenta("Ler conversa")
+@ferramenta("Ler conversa", ConversaLida)
 @_mascarado
 def ler_conversa(
     contato: Contato,
@@ -102,8 +121,7 @@ def ler_conversa(
         if not chats:
             return f"Nenhuma conversa encontrada para {contato!r}."
         if len(chats) > 1 and not any((c["name"] or "").lower() == contato.lower() for c in chats):
-            opcoes = "\n".join(f"- {_limpo(c['name']) or '(sem nome)'} ({_e164(c['jid'])})" for c in chats)
-            return f"Mais de uma conversa corresponde a {contato!r}. Especifique pelo número:\n{opcoes}"
+            return _ambiguo(contato, chats)
         chat = next((c for c in chats if (c["name"] or "").lower() == contato.lower()), chats[0])
         sql = "SELECT *, ? AS chat_name FROM messages WHERE chat_jid = ?"
         params: list = [chat["name"], chat["jid"]]
@@ -116,13 +134,20 @@ def ler_conversa(
         sql += " ORDER BY timestamp DESC LIMIT ?"
         params.append(ultimas)
         rows = _com_transcricao(conn, list(reversed(conn.execute(sql, params).fetchall())))
+    nome, numero = _limpo(chat["name"]) or "(sem nome)", _e164(chat["jid"])
     if not rows:
-        return "Nenhuma mensagem no período."
-    cab = f"Conversa com {_limpo(chat['name']) or '(sem nome)'} ({_e164(chat['jid'])}) — {len(rows)} mensagens\n"
-    return cab + "\n".join(_linha(r) for r in rows)
+        return Resposta(
+            "Nenhuma mensagem no período.",
+            {"contato": nome, "telefone": numero, "aviso": "Nenhuma mensagem no período."},
+        )
+    cab = f"Conversa com {nome} ({numero}) — {len(rows)} mensagens\n"
+    return Resposta(
+        cab + "\n".join(_linha(r) for r in rows),
+        {"contato": nome, "telefone": numero, "mensagens": [_mensagem(r) for r in rows]},
+    )
 
 
-@ferramenta("Buscar mensagens")
+@ferramenta("Buscar mensagens", ListaMensagens)
 @_mascarado
 def buscar_mensagens(
     termo: Annotated[str, Field(min_length=1, max_length=200, description="Texto a encontrar.")],
@@ -169,10 +194,13 @@ def buscar_mensagens(
         rows = _com_transcricao(conn, conn.execute(sql, params).fetchall())
     if not rows:
         return f"Nenhuma mensagem contém {termo!r}."
-    return "\n".join(_linha(r, com_contato=True) for r in rows) + aviso_limite(len(rows), limite)
+    return Resposta(
+        "\n".join(_linha(r, com_contato=True) for r in rows) + aviso_limite(len(rows), limite),
+        {"mensagens": [_mensagem(r, com_contato=True) for r in rows], "cortado": len(rows) >= limite},
+    )
 
 
-@ferramenta("Mensagens recentes")
+@ferramenta("Mensagens recentes", ListaMensagens)
 @_mascarado
 def mensagens_recentes(
     horas: Annotated[int, Field(ge=1, le=24 * 31, description="Janela, em horas.")] = 24,
@@ -201,6 +229,8 @@ def mensagens_recentes(
     if not rows:
         return f"Nenhuma mensagem nas últimas {horas} horas."
     texto = "\n".join(_linha(r, com_contato=True) for r in rows)
+    dados = {"mensagens": [_mensagem(r, com_contato=True) for r in rows]}
     if total > len(rows):
         texto += f"\n[Mostrando as {len(rows)} mais recentes de {total}. Diminua as horas ou aumente o limite.]"
-    return texto
+        dados |= {"cortado": True, "total": total}
+    return Resposta(texto, dados)

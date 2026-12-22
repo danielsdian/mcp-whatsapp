@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0](https://github.com/danielsdian/mcp-whatsapp/compare/v0.8.3...v0.9.0) (2026-12-22)
+
+
+### Adicionado
+
+* ícone da extensão .mcpb e banner de social preview ([#21](https://github.com/danielsdian/mcp-whatsapp/issues/21)) ([d1449f7](https://github.com/danielsdian/mcp-whatsapp/commit/d1449f758dcb3ac309b86be7e7070252a5013777))
+
+
+### Corrigido
+
+* parâmetros explicados nas descrições ([#20](https://github.com/danielsdian/mcp-whatsapp/issues/20)) ([4328375](https://github.com/danielsdian/mcp-whatsapp/commit/432837521d8fe9f5f42be173a400c5cca138dce8))
+* parâmetros explicados nas descrições do WhatsApp ([4328375](https://github.com/danielsdian/mcp-whatsapp/commit/432837521d8fe9f5f42be173a400c5cca138dce8))
+
 ## [0.8.3](https://github.com/danielsdian/mcp-whatsapp/compare/v0.8.2...v0.8.3) (2026-12-22)
 
 

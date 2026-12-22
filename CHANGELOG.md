@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/danielsdian/mcp-whatsapp/compare/v0.8.1...v0.8.2) (2026-12-22)
+
+
+### Corrigido
+
+* **mcp:** anuncia a versão do conector no handshake MCP ([#15](https://github.com/danielsdian/mcp-whatsapp/issues/15)) ([b16dd1e](https://github.com/danielsdian/mcp-whatsapp/commit/b16dd1e6509c1e410bff164d657c676b9ccada81))
+
 ## [0.8.1](https://github.com/danielsdian/mcp-whatsapp/compare/v0.8.0...v0.8.1) (2026-12-22)
 
 

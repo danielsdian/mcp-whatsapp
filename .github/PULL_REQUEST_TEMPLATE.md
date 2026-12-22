@@ -21,7 +21,7 @@ Descreva a mudança e cite a issue relacionada (ex.: `Closes #12`).
 ## Checklist
 
 - [ ] `go test ./...` (em `bridge/`), `python -m pytest -q` (em `mcp/`) e `npm run lint:md` passam localmente.
-- [ ] Todos os commits têm sign-off (`git commit -s`) e os arquivos novos têm o cabeçalho SPDX.
+- [ ] Todos os commits têm assinatura verificada e sign-off (`git commit -S -s`) e os arquivos novos têm o cabeçalho SPDX.
 - [ ] Continua somente leitura: a ponte não envia mensagens, confirmação de leitura nem presença, e o MCP abre o banco só para leitura.
 - [ ] Dados sensíveis novos são mascarados e têm teste.
 - [ ] Nenhum token, dado pessoal real ou dado de um ambiente específico (domínio, caminho, nome) foi incluído.

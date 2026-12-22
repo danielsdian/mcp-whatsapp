@@ -6,9 +6,9 @@ O mcp-whatsapp é um projeto pequeno, com um único mantenedor. Este documento e
 
 | Papel | Quem | Responsabilidades |
 | :---- | :---- | :---- |
-| **Mantenedor** | [@danielsdian](https://github.com/danielsdian) | Define a direção, revisa e faz o merge de todo PR (veja [`CODEOWNERS`](.github/CODEOWNERS)), faz a triagem de issues, trata relatos de segurança conforme a [SECURITY.md](SECURITY.md) e administra as configurações do repositório. |
+| **Mantenedor** | [@danielsdian](https://github.com/danielsdian) | Define a direção, revisa e faz o merge das contribuições de fora e dos PRs de release (veja [`CODEOWNERS`](.github/CODEOWNERS); os PRs da própria conta e do Dependabot entram por [auto-merge](CONTRIBUTING.md#revisão)), faz a triagem de issues, trata relatos de segurança conforme a [SECURITY.md](SECURITY.md) e administra as configurações do repositório. |
 | **Contribuidores** | Qualquer pessoa que abra uma issue ou PR | Seguem o [guia de contribuição](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md), e mantêm as verificações automáticas verdes. |
-| **Assistentes de IA** | Claude Code, Copilot, Codex, Cursor, Gemini CLI | Trabalham sob direção humana e seguem o [`AGENTS.md`](AGENTS.md). As mudanças deles passam pelo mesmo PR, CI e revisão; nunca fazem merge sozinhos. |
+| **Assistentes de IA** | Claude Code, Copilot, Codex, Cursor, Gemini CLI | Trabalham sob direção humana e seguem o [`AGENTS.md`](AGENTS.md). As mudanças deles passam pelo mesmo PR e CI, e eles não fazem merge; um PR deles na conta do mantenedor que não seja rascunho entra por auto-merge quando as verificações passam. |
 
 ## Decisões
 

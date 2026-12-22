@@ -9,8 +9,8 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -18,7 +18,7 @@ const SAIDA = join(RAIZ, "docs/INTERFACES.md");
 
 /**
  * Ferramentas do MCP Python: funções com o decorador @ferramenta(...) nos módulos ferramentas_*.py,
- * lidas pela AST do Python (parâmetro com valor padrão = opcional). Exige python3 no PATH.
+ * lidas pela AST do Python (parâmetro com valor padrão = opcional). Exige python3 num diretório absoluto do PATH.
  */
 const LER_FERRAMENTAS = `
 import ast, json, pathlib, sys
@@ -40,8 +40,24 @@ for arq in sorted(pathlib.Path(sys.argv[1]).glob("ferramentas_*.py")):
 print(json.dumps(saida))
 `;
 
+/**
+ * Caminho absoluto do python3, procurado só nas entradas absolutas do PATH: uma entrada relativa
+ * (como "." ou vazia) deixaria um python3 do diretório atual ser executado no lugar (Sonar S4036).
+ */
+function localizarPython() {
+  const nomes = process.platform === "win32" ? ["python3.exe", "python.exe"] : ["python3"];
+  for (const dir of (process.env.PATH ?? "").split(delimiter)) {
+    if (!isAbsolute(dir)) continue;
+    for (const nome of nomes) {
+      const caminho = join(dir, nome);
+      if (existsSync(caminho)) return caminho;
+    }
+  }
+  throw new Error("python3 não encontrado nas entradas absolutas do PATH");
+}
+
 function ferramentasWhatsapp() {
-  const json = execFileSync("python3", ["-I", "-c", LER_FERRAMENTAS, join(RAIZ, "mcp")], { encoding: "utf8" });
+  const json = execFileSync(localizarPython(), ["-I", "-c", LER_FERRAMENTAS, join(RAIZ, "mcp")], { encoding: "utf8" });
   return JSON.parse(json)
     .map((t) => ({ ...t, escrita: false }))
     .sort((a, b) => a.nome.localeCompare(b.nome));

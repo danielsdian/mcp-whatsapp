@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.10.0](https://github.com/danielsdian/mcp-whatsapp/compare/v0.9.1...v0.10.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** conversas_sem_resposta agora é listar_conversas_sem_resposta e mensagens_recentes agora é listar_mensagens_recentes. Prompts e automações que chamam os nomes antigos precisam ser atualizados.
+
+### Adicionado
+
+* **mcp:** grupos e envio explicados, nomes com verbo (rodada 4 do Glama) ([#26](https://github.com/danielsdian/mcp-whatsapp/issues/26)) ([144a1d5](https://github.com/danielsdian/mcp-whatsapp/commit/144a1d5f3af4ec1117036ef3c9c1a81036f16656))
+
 ## [0.9.1](https://github.com/danielsdian/mcp-whatsapp/compare/v0.9.0...v0.9.1) (2026-12-22)
 
 

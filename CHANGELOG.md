@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/danielsdian/mcp-superlogica-imobiliarias/compare/whatsapp-v0.7.5...whatsapp-v0.8.0) (2026-12-22)
+
+
+### Adicionado
+
+* **whatsapp:** healthcheck nas imagens da ponte, do MCP e do whisper ([#213](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/213)) ([186288e](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/186288ee2e0bc69de096673f103779f7078890a2ea76e6051c020ffd4fea2641))
+* **whatsapp:** outputSchema e structuredContent nas nove ferramentas ([#211](https://github.com/danielsdian/mcp-superlogica-imobiliarias/issues/211)) ([8432451](https://github.com/danielsdian/mcp-superlogica-imobiliarias/commit/8432451664baa64456bd9b3031bb38542bdc07ef7b5d0d5d20c2495c0d7fb702))
+
 ## [0.7.5](https://github.com/danielsdian/mcp-imobiliarias/compare/whatsapp-v0.7.4...whatsapp-v0.7.5) (2026-12-21)
 
 

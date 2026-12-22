@@ -13,11 +13,15 @@
     "format": "biome check --write . && ruff format mcp && gofmt -w bridge",
     "lint:md": "npx -y markdownlint-cli2 \"**/*.md\"",
     "mcpb": "node scripts/empacotar-mcpb.mjs",
-    "interfaces": "node scripts/gerar-interfaces.mjs"
+    "interfaces": "node scripts/gerar-interfaces.mjs",
+    "test": "vitest run scripts/test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@modelcontextprotocol/client": "^2.5.0"
+    "@mcp-imobiliarias/core": "npm:@danielsdian/mcp-core@0.9.0",
+    "@modelcontextprotocol/client": "^2.5.0",
+    "mcp-tdqs": "0.2.0",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "tar": ">=8.0.2",

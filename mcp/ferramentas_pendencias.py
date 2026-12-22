@@ -46,10 +46,11 @@ def conversas_sem_resposta(
 ) -> str:
     """Lista as conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo às mais novas.
 
-    dias olha só a data da última mensagem. Se houver mais conversas que o limite, ficam as que esperam há mais
-    tempo, sem aviso. Traz nome, telefone, tempo de espera, quantas mensagens sem resposta e a última delas. Para
-    responder, leia com ler_conversa e monte o rascunho com preparar_resposta. Grupos e conversas já respondidas
-    ficam de fora: use mensagens_recentes ou listar_conversas.
+    dias olha só a data da última mensagem: com dias=7, uma conversa parada há 10 dias só aparece com dias maior.
+    limite conta conversas; se houver mais, ficam as que esperam há mais tempo, sem aviso. Traz nome, telefone,
+    tempo de espera, quantas mensagens sem resposta e a última delas. Para responder, leia com ler_conversa e
+    monte o rascunho com preparar_resposta. Grupos e conversas já respondidas ficam de fora: use
+    mensagens_recentes ou listar_conversas.
     """
     dias = max(1, min(dias, 90))
     limite = max(1, min(limite, 200))
@@ -112,9 +113,10 @@ def preparar_resposta(
 ) -> str:
     """Monta um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
 
-    contato é o nome ou telefone de uma conversa 1:1; se servir para mais de uma, devolve as opções em vez do link.
-    O texto não pode ter CPF nem CNPJ. Junto do link vêm as 5 últimas mensagens, para conferir. Entregue o link e
-    nunca diga que a mensagem foi enviada. Não serve para grupos nem para ler a conversa (ler_conversa).
+    contato aceita nome, parte dele ou telefone (6 dígitos ou mais) de uma conversa 1:1; se servir para mais de
+    uma, o nome exato desempata, e sem ele volta a lista de opções em vez do link. texto vai inteiro e codificado
+    no link, com as quebras de linha; com CPF ou CNPJ, nada é montado. Junto do link vêm as 5 últimas mensagens,
+    para conferir. Entregue o link e nunca diga que a mensagem foi enviada. Não serve para grupos.
     """
     texto = texto.strip()
     if not texto:

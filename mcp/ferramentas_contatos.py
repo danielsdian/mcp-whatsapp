@@ -101,9 +101,10 @@ def listar_contatos(
 ) -> str:
     """Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo, com nome, telefones e última atividade.
 
-    Telefone em E.164 e no formato nacional. busca aceita parte do nome ou do número. Lê o banco local da ponte,
-    sem chamar o WhatsApp, e avisa quando o limite corta. Para cruzar telefones de outro sistema, use
-    buscar_conversa_por_telefone; para incluir grupos, listar_conversas.
+    Telefone em E.164 e no formato nacional. busca com 6 dígitos ou mais procura no número, com ou sem DDI, DDD
+    e nono dígito; com menos, procura no nome. Lê o banco local da ponte, sem chamar o WhatsApp, e avisa quando o
+    limite corta. Para cruzar telefones de outro sistema, use buscar_conversa_por_telefone; para incluir grupos,
+    listar_conversas.
     """
     limite = max(1, min(limite, MAX_LINHAS))
     sql = "SELECT c.jid, c.name, c.last_message FROM chats c WHERE c.jid LIKE '%@s.whatsapp.net'"

@@ -72,7 +72,6 @@ def test_resposta_sem_mascara_quando_desligada(server, monkeypatch):
     assert "**.***.777/0001-**" not in busca
 
 
-
 def test_busca_por_telefone_traz_mensagens_mascaradas(server):
     saida = server.buscar_conversa_por_telefone(["21 9000-0003"], mensagens=5)
     assert "52998224725" not in saida and "Sou fiador" in saida

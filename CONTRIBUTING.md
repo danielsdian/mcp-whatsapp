@@ -41,6 +41,26 @@ Os testes não acessam o WhatsApp nem o serviço de transcrição.
 4. Faça commits com sign-off (`git commit -s`, veja [DCO](#licença-e-autoria-das-contribuições)).
 5. Abra o PR para `main` com título no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat: …`, `fix: …`) e preencha o modelo.
 
+## Avaliação TDQS das definições
+
+O [`scripts/exportar-tools.mjs`](scripts/exportar-tools.mjs) exporta as definições das ferramentas. Depois de instalar as dependências do MCP Python (`uv` no PATH ou uma `.venv` em `mcp/`), ele é local e offline sem `--tdqs`; com `--tdqs`, roda o `tdqs lint` (local) e a nota completa no [tdqs.dev](https://tdqs.dev) com o [`mcp-tdqs`](https://github.com/glama-ai/tdqs) fixado no `package.json`. A chave vem só da variável `TDQS_API_KEY`. A conta tem 30 avaliações por dia, divididas com os outros repositórios da família.
+
+```bash
+export TDQS_API_KEY=...   # chave do tdqs.dev (nunca passe na linha de comando)
+node scripts/exportar-tools.mjs whatsapp --tdqs                 # as 8 ferramentas (9 com a transcrição ligada)
+node scripts/exportar-tools.mjs whatsapp --tdqs --com-escrita
+node scripts/exportar-tools.mjs whatsapp --tdqs --tdqs-comparar=.tdqs/whatsapp-read-only-<data>.json
+```
+
+`--com-escrita` liga a transcrição na exportação, para incluir `transcrever_audios`. Os resultados ficam em `.tdqs/` (fora do git): o JSON com o recorte nos metadados (modo `read-only` ou `com-escrita`, total de ferramentas, data e versão do `mcp-tdqs`), as definições avaliadas e um resumo em Markdown. A comparação só aceita um arquivo do mesmo recorte.
+
+No GitHub, o workflow [`tdqs.yml`](.github/workflows/tdqs.yml) usa o secret `TDQS_API_KEY`: roda no push na `main` quando as definições mudam, ou sob demanda, e publica o resumo na execução e os arquivos como artifact. Sem o secret, a avaliação é pulada com um aviso.
+
+```bash
+gh workflow run tdqs.yml
+gh run watch
+```
+
 ## Versões e releases
 
 A versão segue o [SemVer](https://semver.org/lang/pt-BR/) e é calculada pelo [release-please](https://github.com/googleapis/release-please) a partir dos títulos dos PRs (merge por squash): `feat` sobe a versão menor; `fix` e `deps` sobem a de correção; `docs`, `ci`, `chore`, `test` e `refactor` não geram release. O merge do PR de release cria a tag `vX.Y.Z`, a release no GitHub (extensão `.mcpb`, binários da ponte, SBOMs, VEX e proveniência SLSA) e as imagens com as tags `X.Y.Z`, `X.Y`, `X` e `latest`.

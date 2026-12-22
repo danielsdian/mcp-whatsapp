@@ -1,6 +1,6 @@
 # 0006. Cisão do monorepo em repositórios por conector
 
-- **Status:** Proposta (aguarda o aceite do mantenedor no PR de cutover)
+- **Status:** Aceita (PR de cutover [danielsdian/mcp-superlogica-imobiliarias#219](https://github.com/danielsdian/mcp-superlogica-imobiliarias/pull/219), mesclado em 22/12/2026)
 - **Data:** 2026-12-22
 
 ## Contexto

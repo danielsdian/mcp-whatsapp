@@ -50,7 +50,8 @@ Fuzzing da ponte (opcional, local): `go test -run '^$' -fuzz FuzzDescribe -fuzzt
 ## Commits e PRs
 
 - Conventional Commits no título do PR (`feat:`, `fix:`, `docs:`, `ci:`, `deps:`). Merge por squash: o título vira o commit que o release-please lê.
-- Um assunto por PR, com o modelo de PR. Agentes nunca fazem merge.
+- Um assunto por PR, com o modelo de PR. Agentes nunca fazem merge. PR que não é rascunho na conta do mantenedor ganha auto-merge (`auto-merge.yml`): abra como rascunho o que precisar da decisão dele antes de entrar.
+- Todo commit precisa de assinatura verificada no GitHub (o ruleset da `main` exige).
 <!-- REUSE-IgnoreStart -->
 - Sign-off DCO em todo commit. **Autorização permanente (Daniel, mantenedor, 14/12/2026; ele pode revogá-la a qualquer momento):** agentes de IA assinam o DCO em nome dele, e todo commit de agente termina com `Signed-off-by: Daniel Sterzeck Dian <danielsdian@users.noreply.github.com>`, junto de `Co-Authored-By` e `Claude-Session` no mesmo parágrafo (`git commit -s` só serve se `user.email` for o dele; senão escreva a linha). Só vale para commits de agente em PR de branch deste repositório e para quem estiver em `.github/dco-autorizados.txt`; sem autorização ali, agente não assina. Assinatura em nome da própria IA é recusada. O CI confere o PR e o commit de squash na main (`scripts/conferir-dco.sh`); ao mergear, mantenha a linha na mensagem do squash. Arquivo novo `.py`, `.go`, `.sh` ou `.mjs` começa com `SPDX-License-Identifier: AGPL-3.0-only`.
 <!-- REUSE-IgnoreEnd -->

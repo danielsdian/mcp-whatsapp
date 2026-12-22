@@ -4,6 +4,7 @@
   "display_name": "WhatsApp (somente leitura)",
   "version": "0.8.3",
   "description": "Conversas de um número de WhatsApp gravadas pela ponte no seu computador: listar, ler, buscar, pendências e rascunhos de resposta. Não envia mensagens.",
+  "icon": "icon.png",
   "author": {
     "name": "Colaboradores do mcp-whatsapp",
     "url": "https://github.com/danielsdian/mcp-whatsapp"

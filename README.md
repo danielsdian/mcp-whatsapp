@@ -1,5 +1,7 @@
 # 💬 Conector MCP: WhatsApp
 
+<img src="docs/assets/icon.svg" alt="" width="96" align="right">
+
 [![CI](https://github.com/danielsdian/mcp-whatsapp/actions/workflows/ci.yml/badge.svg)](https://github.com/danielsdian/mcp-whatsapp/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/danielsdian/mcp-whatsapp/actions/workflows/codeql.yml/badge.svg)](https://github.com/danielsdian/mcp-whatsapp/actions/workflows/codeql.yml)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18575/badge)](https://www.bestpractices.dev/projects/18575) [![OpenSSF Baseline](https://www.bestpractices.dev/projects/18575/baseline)](https://www.bestpractices.dev/projects/18575/baseline-3) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielsdian/mcp-whatsapp/badge)](https://scorecard.dev/viewer/?uri=github.com/danielsdian/mcp-whatsapp)

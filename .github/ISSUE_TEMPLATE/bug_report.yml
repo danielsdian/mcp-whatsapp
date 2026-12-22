@@ -10,11 +10,12 @@ body:
   - type: dropdown
     id: fonte
     attributes:
-      label: Servidor afetado
+      label: Parte afetada
       options:
-        - superlogica-erp (ERP Superlógica)
-        - google-contatos (Google Contatos)
-        - whatsapp (WhatsApp)
+        - Ponte (bridge/, Go)
+        - MCP (mcp/, Python)
+        - Transcrição de áudios (whisper)
+        - Extensão .mcpb
         - Instalação / Claude Desktop
         - Docker / servidor remoto
         - Documentação
@@ -24,7 +25,7 @@ body:
     id: ferramenta
     attributes:
       label: Ferramenta
-      placeholder: "ex.: listar_contratos"
+      placeholder: "ex.: ler_conversa"
   - type: textarea
     id: descricao
     attributes:
@@ -42,7 +43,7 @@ body:
     id: ambiente
     attributes:
       label: Ambiente
-      placeholder: "ex.: v0.3.0, Node 22, Windows 11, Claude Desktop"
+      placeholder: "ex.: v0.8.0, Python 3.13, Windows 11, Claude Desktop"
     validations:
       required: true
   - type: checkboxes

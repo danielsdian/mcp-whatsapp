@@ -22,7 +22,7 @@ RUN pip install --no-cache-dir --require-hashes --no-deps --only-binary :all: -r
     /usr/local/lib/python3*/site-packages/pkg_resources /usr/local/lib/python3*/site-packages/wheel* \
     /usr/local/lib/python3*/site-packages/_distutils_hack /usr/local/lib/python3*/site-packages/distutils-precedence.pth \
   && python -c "import importlib.util as u; r = [m for m in ('pip', 'setuptools', 'pkg_resources', 'wheel', 'ensurepip') if u.find_spec(m)]; assert not r, r"
-COPY app.py banco.py config.py ferramentas_audios.py ferramentas_consulta.py ferramentas_contatos.py ferramentas_pendencias.py mascara.py oauth.py saidas.py saude.py server.py telefone.py ./
+COPY app.py banco.py config.py ferramentas_audios.py ferramentas_consulta.py ferramentas_contatos.py ferramentas_pendencias.py mascara.py oauth.py saidas.py saude.py server.py telefone.py versao.py ./
 # Usuário sem privilégios; o banco é montado só para leitura.
 USER 10001
 EXPOSE 8765

@@ -63,7 +63,8 @@
           "type": "json",
           "path": "manifest.json",
           "jsonpath": "$.version"
-        }
+        },
+        "mcp/versao.py"
       ]
     }
   }

@@ -16,9 +16,11 @@ from oauth import parametros_servidor
 from pydantic import BaseModel
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
+from versao import VERSAO
 
 mcp = MCPServer(
     f"WhatsApp {CONTA} (somente leitura)",
+    version=VERSAO,
     instructions=(
         f"{DESCRICAO or DESCRICOES.get(CONTA, 'Conta de WhatsApp: ' + CONTA + '.')} Somente leitura. "
         f"'{EU}' = mensagem enviada pelo dono da conta. Horários em America/Sao_Paulo. "

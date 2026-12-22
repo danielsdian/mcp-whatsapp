@@ -6,8 +6,8 @@ São duas peças, uma dupla por número (conta):
 
 | Peça | Linguagem | O que faz | Imagem |
 | :---- | :---- | :---- | :---- |
-| `bridge/` | Go ([whatsmeow](https://github.com/tulir/whatsmeow)) | Vincula-se ao número como **aparelho conectado** (como o WhatsApp Web) e só **grava** as mensagens num SQLite | `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge` |
-| `mcp/` | Python ([SDK MCP](https://github.com/modelcontextprotocol/python-sdk)) | Servidor MCP (Streamable HTTP, ou stdio no modo local) que **lê** esse banco, aberto em modo somente leitura | `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp` |
+| `bridge/` | Go ([whatsmeow](https://github.com/tulir/whatsmeow)) | Vincula-se ao número como **aparelho conectado** (como o WhatsApp Web) e só **grava** as mensagens num SQLite | `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-bridge` |
+| `mcp/` | Python ([SDK MCP](https://github.com/modelcontextprotocol/python-sdk)) | Servidor MCP (Streamable HTTP, ou stdio no modo local) que **lê** esse banco, aberto em modo somente leitura | `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-mcp` |
 
 > **Aviso:** o WhatsApp não tem API oficial para ler conversas de um número comum. A ponte usa o protocolo do WhatsApp Web, o que **viola os Termos de Serviço** e traz risco de **banimento do número**. Use por sua conta e risco, de preferência num número que você possa perder.
 
@@ -96,12 +96,12 @@ docker compose run --rm whatsapp-bridge -data /data -nome "Leitura" -eu Imobilia
 
 O endpoint é `/mcp` com OAuth, ou `/<WA_MCP_TOKEN>/mcp` sem ele: nesse caso, diferente dos conectores Node, o segredo **chega** ao contêiner (não use `stripprefix` no proxy). O log do servidor fica em `WARNING` para não gravar a URL. Exemplo completo com Traefik no [DOCKER.md](../../DOCKER.md#whatsapp).
 
-**Verificar a imagem:** as imagens versionadas têm atestado de proveniência Sigstore. Confira com `gh attestation verify oci://<imagem>:<versão> --repo danielsdian/mcp-imobiliarias --signer-workflow danielsdian/mcp-imobiliarias/.github/workflows/docker.yml` ([detalhes](../../README.md#verify-releases)). Imagens:
+**Verificar a imagem:** as imagens versionadas têm atestado de proveniência Sigstore. Confira com `gh attestation verify oci://<imagem>:<versão> --repo danielsdian/mcp-superlogica-imobiliarias --signer-workflow danielsdian/mcp-superlogica-imobiliarias/.github/workflows/docker.yml` ([detalhes](../../README.md#verify-releases)). Imagens:
 
-- `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:<versão>`
-- `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:<versão>`
+- `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-bridge:<versão>`
+- `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-mcp:<versão>`
 
-A proveniência e o SBOM do BuildKit ficam na própria imagem: `docker buildx imagetools inspect ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge:<versão> --format '{{json .Provenance}}'` (troque `.Provenance` por `.SBOM`). O atestado Sigstore vale para as imagens versionadas publicadas a partir desta versão.
+A proveniência e o SBOM do BuildKit ficam na própria imagem: `docker buildx imagetools inspect ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-bridge:<versão> --format '{{json .Provenance}}'` (troque `.Provenance` por `.SBOM`). O atestado Sigstore vale para as imagens versionadas publicadas a partir desta versão.
 
 ## 🎙️ Transcrição de áudios
 
@@ -133,7 +133,7 @@ Em vez do servidor remoto, o Claude Desktop pode iniciar o MCP no seu computador
       "command": "docker",
       "args": ["run", "-i", "--rm", "--read-only", "-v", "/caminho/da/pasta/whatsapp:/data:ro",
                "-e", "WA_MCP_TRANSPORT=stdio", "-e", "WA_DB=/data/messages.db", "-e", "WA_EU=Eu",
-               "ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-mcp:latest"]
+               "ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-mcp:latest"]
     }
   }
 }

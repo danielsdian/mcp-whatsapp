@@ -88,7 +88,7 @@ Assinaturas de commit (se houver) se perdem na conversão.
 ## 5. Juntar ao monorepo
 
 ```bash
-git clone git@github.com:danielsdian/mcp-imobiliarias.git /tmp/mcp-imobiliarias
+git clone git@github.com:danielsdian/mcp-superlogica-imobiliarias.git /tmp/mcp-imobiliarias
 cd /tmp/mcp-imobiliarias
 git switch -c feat/conector-whatsapp
 git fetch /tmp/wa-sha256 main:wa-importado     # troque main pelo branch do repositório original
@@ -104,7 +104,7 @@ No mesmo branch, antes do PR:
 
 1. **README do conector** em `connectors/whatsapp/README.md`, no formato dos outros: ferramentas, variáveis, como vincular a conta, imagem Docker, segurança. Sem números, nomes ou domínios reais.
 2. **Somente leitura e máscara:** confirmar que o MCP não expõe envio de mensagens e que CPF/CNPJ e dados bancários citados nas conversas são mascarados (as mesmas regras de [`AGENTS.md`](../AGENTS.md#2-regras-invioláveis)), com testes.
-3. **Docker:** mover os Dockerfiles para `connectors/whatsapp/` (ou `docker/`) e incluir as imagens no workflow [`docker.yml`](../.github/workflows/docker.yml), com nomes `ghcr.io/danielsdian/mcp-imobiliarias/whatsapp-bridge` e `.../whatsapp`.
+3. **Docker:** mover os Dockerfiles para `connectors/whatsapp/` (ou `docker/`) e incluir as imagens no workflow [`docker.yml`](../.github/workflows/docker.yml), com nomes `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-bridge` e `.../whatsapp`.
 4. **CI:** acrescentar em [`ci.yml`](../.github/workflows/ci.yml) um job com `go vet`/`go test` para a ponte e `pytest` (ou equivalente) para o MCP.
 5. **Documentação:** atualizar o catálogo do [README](../README.md) (situação ✅), o [DOCKER.md](../DOCKER.md) (serviços da ponte e do MCP, volume persistente da sessão, que é o único dado guardado), o [`.env.example`](../.env.example), o [CHANGELOG](../CHANGELOG.md) e o [caso de segurança](../ASSURANCE_CASE.md) (a ponte guarda a sessão e as mensagens localmente, o que difere dos outros conectores).
 6. **Validar:** `npm run lint:md`, testes do Go e do Python, e build das imagens.

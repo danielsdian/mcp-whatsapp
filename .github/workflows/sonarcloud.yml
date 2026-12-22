@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 Daniel Sterzeck Dian
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: SonarQube Cloud
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sonarqube:
+    name: SonarQube
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: bridge/go.mod
+          cache-dependency-path: bridge/go.sum
+
+      - name: Cobertura Python (coverage.py XML)
+        working-directory: mcp
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/coverage"
+          pip install --require-hashes --no-deps --only-binary :all: -r requirements-dev.txt
+          python -m coverage run --branch --source=. --omit='tests/*' -m pytest -q
+          python -m coverage xml -o "$GITHUB_WORKSPACE/coverage/python.xml"
+
+      - name: Cobertura Go (coverprofile)
+        working-directory: bridge
+        run: go test -coverprofile="$GITHUB_WORKSPACE/coverage/go.out" ./...
+
+      - name: Conferir relatórios gerados
+        run: |
+          ls -lh "$GITHUB_WORKSPACE/coverage/python.xml" "$GITHUB_WORKSPACE/coverage/go.out"
+          test -s "$GITHUB_WORKSPACE/coverage/python.xml" && test -s "$GITHUB_WORKSPACE/coverage/go.out"
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: SonarQube Auth (OIDC)
+        id: auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        with:
+          args: >
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}

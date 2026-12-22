@@ -1,6 +1,6 @@
 name: Imagem do whisper
 
-# Compila e publica ghcr.io/<dono>/mcp-imobiliarias/whisper (amd64 e arm64), o servidor de
+# Compila e publica ghcr.io/<dono>/mcp-whatsapp/whisper (amd64 e arm64), o servidor de
 # transcrição dos áudios do WhatsApp (docker/whisper.Dockerfile), e acompanha o upstream:
 #   - agenda diária   → descobre a última release do whisper.cpp e o último patch da série do
 #                       FFmpeg fixada no Dockerfile; publica se essa combinação ainda não existe

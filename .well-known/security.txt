@@ -1,0 +1,4 @@
+Contact: https://github.com/danielsdian/mcp-whatsapp/security/advisories/new
+Policy: https://github.com/danielsdian/mcp-whatsapp/blob/main/SECURITY.md
+Preferred-Languages: pt-BR, en
+Expires: 2027-06-30T00:00:00.000Z

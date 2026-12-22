@@ -1,4 +1,32 @@
+# Dados locais da ponte e do MCP (sessão do aparelho, mensagens, backups)
 *.db*
 *.env
 session/
 backups/
+
+# Node (só para empacotar a extensão .mcpb e checar o estilo dos scripts)
+node_modules/
+dist-mcpb/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+.coverage
+*.jsonl
+
+# Saídas locais de avaliação TDQS
+tools-*.json
+relatorio-tools-*.md
+.tdqs/
+
+# Configurações pessoais de agentes
+.claude/*
+!.claude/settings.json

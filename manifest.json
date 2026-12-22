@@ -5,14 +5,14 @@
   "version": "0.8.0",
   "description": "Conversas de um número de WhatsApp gravadas pela ponte no seu computador: listar, ler, buscar, pendências e rascunhos de resposta. Não envia mensagens.",
   "author": {
-    "name": "Colaboradores do mcp-imobiliarias",
-    "url": "https://github.com/danielsdian/mcp-imobiliarias"
+    "name": "Colaboradores do mcp-whatsapp",
+    "url": "https://github.com/danielsdian/mcp-whatsapp"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/danielsdian/mcp-imobiliarias"
+    "url": "https://github.com/danielsdian/mcp-whatsapp"
   },
-  "homepage": "https://github.com/danielsdian/mcp-imobiliarias/tree/main/connectors/whatsapp",
+  "homepage": "https://github.com/danielsdian/mcp-whatsapp",
   "license": "AGPL-3.0-only",
   "server": {
     "type": "python",

@@ -6,7 +6,7 @@ name: ClusterFuzzLite
 on:
   pull_request:
     paths:
-      - "connectors/whatsapp/bridge/**"
+      - "bridge/**"
       - ".clusterfuzzlite/**"
       - ".github/workflows/cifuzz.yml"
 

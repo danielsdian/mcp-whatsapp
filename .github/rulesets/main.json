@@ -1,0 +1,99 @@
+{
+  "name": "Protect main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "~DEFAULT_BRANCH"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "do_not_enforce_on_create": false,
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          {
+            "context": "ponte Go",
+            "integration_id": 15368
+          },
+          {
+            "context": "MCP Python",
+            "integration_id": 15368
+          },
+          {
+            "context": "markdown",
+            "integration_id": 15368
+          },
+          {
+            "context": "DCO",
+            "integration_id": 15368
+          },
+          {
+            "context": "estilo (scripts, Python, Go)",
+            "integration_id": 15368
+          },
+          {
+            "context": "build repetível (.mcpb)",
+            "integration_id": 15368
+          },
+          {
+            "context": "cobertura (instruções e ramos)",
+            "integration_id": 15368
+          },
+          {
+            "context": "conformidade SPDX/REUSE",
+            "integration_id": 15368
+          },
+          {
+            "context": "Dependency review",
+            "integration_id": 15368
+          }
+        ]
+      }
+    },
+    {
+      "type": "code_scanning",
+      "parameters": {
+        "code_scanning_tools": [
+          {
+            "tool": "CodeQL",
+            "alerts_threshold": "errors",
+            "security_alerts_threshold": "medium_or_higher"
+          }
+        ]
+      }
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "allowed_merge_methods": [
+          "merge",
+          "squash"
+        ],
+        "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_approving_review_count": 0,
+        "required_review_thread_resolution": true
+      }
+    },
+    {
+      "type": "copilot_code_review",
+      "parameters": {
+        "review_draft_pull_requests": false,
+        "review_on_push": false
+      }
+    }
+  ]
+}

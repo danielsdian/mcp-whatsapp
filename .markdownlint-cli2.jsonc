@@ -1,0 +1,23 @@
+// Configuração do markdownlint-cli2, também lida pela extensão markdownlint do VS Code.
+{
+  "config": {
+    "default": true,
+    // Linhas longas em tabelas, selos e links são intencionais.
+    "MD013": false,
+    // HTML inline é usado em selos e seções recolhíveis.
+    "MD033": false,
+    // Arquivos de agentes e modelos nem sempre começam com título.
+    "MD041": false,
+    // O CHANGELOG repete "Adicionado"/"Corrigido" em cada versão.
+    "MD024": { "siblings_only": true }
+  },
+  // O CHANGELOG é gerado pelo release-please.
+  "ignores": [
+    "node_modules/**",
+    "dist/**",
+    "CHANGELOG.md",
+    // Saídas locais do scripts/exportar-tools.mjs (fora do git).
+    ".tdqs/**",
+    "relatorio-tools-*.md"
+  ]
+}

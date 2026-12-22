@@ -9,7 +9,7 @@ import pytest
 import telefone
 from mascara import mascarar_documentos
 
-RAIZ = Path(__file__).resolve().parents[4]
+RAIZ = Path(__file__).resolve().parents[2]
 FIXTURES = json.loads((RAIZ / "test-utils" / "fixtures-seguranca.json").read_text(encoding="utf-8"))
 
 

@@ -1,0 +1,27 @@
+{
+  "name": "mcp-whatsapp",
+  "version": "0.0.0",
+  "description": "Conector MCP do WhatsApp para imobiliárias: ponte Go (whatsmeow) que só grava e MCP Python que só lê, com dados mascarados conforme a LGPD",
+  "type": "module",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write . && ruff format mcp && gofmt -w bridge",
+    "lint:md": "npx -y markdownlint-cli2 \"**/*.md\"",
+    "mcpb": "node scripts/empacotar-mcpb.mjs",
+    "interfaces": "node scripts/gerar-interfaces.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@modelcontextprotocol/client": "^2.5.0"
+  },
+  "overrides": {
+    "tar": ">=8.0.2",
+    "glob": ">=14.0.6",
+    "minimatch": ">=11.0.8"
+  }
+}

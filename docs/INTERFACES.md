@@ -43,13 +43,14 @@ Comentários e exemplos em [`.env.example`](../.env.example); detalhes no [READM
 | `WA_EU` | whatsapp | não | `Eu` |
 | `WA_MCP_HOST` | whatsapp | não | `mcp.exemplo.com.br` |
 | `WA_MCP_PORT` | whatsapp | não | `8765` |
+| `WA_MCP_BIND` | whatsapp | não | `127.0.0.1` |
 | `WA_MCP_TRANSPORT` | whatsapp | não | `stdio` |
 | `WA_TRANSCRICAO_URL` | whatsapp | não | `http://whisper:8080/v1/audio/transcriptions` |
 | `WA_TRANSCRICAO_TOKEN` | whatsapp | não | - |
 | `WA_TRANSCRICAO_MODELO` | whatsapp | não | `whisper-1` |
 | `WA_TRANSCRICAO_TIMEOUT` | whatsapp | não | `120` |
 | `WA_AUDIOS` | whatsapp | não | `/data/audios` |
-| `MCP_URL_PUBLICA` | whatsapp | não | `https://mcp.exemplo.com.br` |
+| `MCP_URL_PUBLICA` | whatsapp | não | `https://mcp.exemplo.com.br/whatsapp/mcp` |
 | `MCP_OAUTH_EMISSOR` | whatsapp | não | `https://auth.exemplo.com.br` |
 | `MCP_OAUTH_USUARIOS` | whatsapp | não | `pessoa@exemplo.com.br` |
 | `MCP_MASK_SENSITIVE` | Opcionais --- | não | `true` |

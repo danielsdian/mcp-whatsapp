@@ -8,7 +8,7 @@ Publicadas pelo workflow [`docker.yml`](.github/workflows/docker.yml):
 
 | Tag | Quando muda | Uso |
 | :---- | :---- | :---- |
-| `X.Y.Z` (ex.: `0.9.0`) | Nunca: aponta sempre para a mesma release | **Recomendado no servidor:** você escolhe quando atualizar |
+| `X.Y.Z` (ex.: `0.9.1`) | Nunca: aponta sempre para a mesma release | **Recomendado no servidor:** você escolhe quando atualizar |
 | `X.Y` e `X` (ex.: `0.9`, `0`) | A cada release compatível daquela linha | Recebe correções sem trocar a tag |
 | `latest` | A cada release | Sempre a última release estável |
 | `nightly` | A cada merge na `main` | Testar o que ainda não foi lançado |

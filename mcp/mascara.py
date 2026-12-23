@@ -16,6 +16,9 @@ _CPF_FMT = re.compile(r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)")
 _CNPJ_FMT = re.compile(r"(?<![0-9A-Z])[0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}/[0-9A-Z]{4}-\d{2}(?![0-9A-Z])")
 _RAW_14 = re.compile(r"(?<![0-9A-Z])[0-9A-Z]{12}\d{2}(?![0-9A-Z])")
 _RAW_11 = re.compile(r"(?<!\d)\d{11}(?!\d)")
+# Código de unidade consumidora de energia (N.NNN.NNN.NNN-NN): o final tem o formato de um CPF.
+_CODIGO_ENERGIA = re.compile(r"\s*\d\.\d{3}\.\d{3}\.\d{3}-\d{2}\s*")
+_DIGITO_PONTO = re.compile(r"\d\.")
 
 
 def _digitos(texto: str) -> str:
@@ -66,12 +69,19 @@ def mascarar_cnpj(texto: str) -> str:
     return f"**.***.{d[5:8]}/{d[8:12]}-**"
 
 
+def _mascarar_cpf_formatado(m: re.Match[str]) -> str:
+    """CPF colado a "dígito." é parte de um número maior: só fica sem máscara se não for um CPF válido."""
+    numero_maior = _DIGITO_PONTO.fullmatch(m.string[max(0, m.start() - 2) : m.start()])
+    return m.group() if numero_maior and not cpf_valido(m.group()) else mascarar_cpf(m.group())
+
+
 def mascarar_documentos(texto: str) -> str:
     """Mascara CPFs e CNPJs em qualquer texto livre."""
-    if not texto:
+    # O valor inteiro é um código de energia: nenhum CPF é escrito assim.
+    if not texto or _CODIGO_ENERGIA.fullmatch(texto):
         return texto
     texto = _CNPJ_FMT.sub(lambda m: mascarar_cnpj(m.group()), texto)
-    texto = _CPF_FMT.sub(lambda m: mascarar_cpf(m.group()), texto)
+    texto = _CPF_FMT.sub(_mascarar_cpf_formatado, texto)
     texto = _RAW_14.sub(lambda m: mascarar_cnpj(m.group()) if cnpj_valido(m.group()) else m.group(), texto)
     return _RAW_11.sub(lambda m: mascarar_cpf(m.group()) if cpf_valido(m.group()) else m.group(), texto)
 

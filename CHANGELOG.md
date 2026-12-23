@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/danielsdian/mcp-whatsapp/compare/v0.10.0...v0.10.1) (2026-12-23)
+
+
+### Corrigido
+
+* **mcp:** não mascara código de energia como CPF ([#31](https://github.com/danielsdian/mcp-whatsapp/issues/31)) ([0e453ac](https://github.com/danielsdian/mcp-whatsapp/commit/0e453acb81b16b4169d9ead0bb4e121ca1d5d2a5))
+
 ## [0.10.0](https://github.com/danielsdian/mcp-whatsapp/compare/v0.9.1...v0.10.0) (2026-12-22)
 
 

@@ -71,9 +71,12 @@ Precisa de Docker com Compose, um Traefik já funcionando na rede `proxy` e um d
 
 ### 1. Pasta e permissões
 
+Use uma pasta só deste conector: o passo 2 grava um `.env` e apagaria o que já existisse nela.
+
 A ponte grava como uid 65532 e o conector lê como uid 10001, pelo grupo 65532:
 
 ```bash
+mkdir -p mcp-whatsapp && cd mcp-whatsapp
 mkdir -p data/whatsapp
 sudo chown 65532:65532 data/whatsapp
 sudo chmod 750 data/whatsapp

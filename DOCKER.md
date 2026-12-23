@@ -135,8 +135,6 @@ Sem token, o MCP responde `401` apontando para `/.well-known/oauth-protected-res
 
 Cada release traz `SHA256SUMS.txt`, SBOM CycloneDX (`whatsapp-sbom.cdx.json` do Python e `whatsapp-bridge-sbom.cdx.json` da ponte Go, gerado com `cyclonedx-gomod`), VEX, proveniência [SLSA Build Level 3](ASSURANCE_CASE.md#conformidade-slsa-build-level-3) e atestado Sigstore do GitHub; as imagens Docker têm SBOM e proveniência do BuildKit.
 
-> **Versões do monorepo:** até `whatsapp-v0.8.0`, o conector era publicado pelo monorepo. Para essas versões, use `--repo danielsdian/mcp-superlogica-imobiliarias` (ou `danielsdian/mcp-imobiliarias`, até `whatsapp-v0.7.5`), os workflows e a `--source-uri` de lá, e as imagens `ghcr.io/danielsdian/mcp-superlogica-imobiliarias/whatsapp-bridge`, `whatsapp-mcp` e `whisper` (ou `ghcr.io/danielsdian/mcp-imobiliarias/...`).
-
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
 gh attestation verify whatsapp-<versão>.mcpb --repo danielsdian/mcp-whatsapp \

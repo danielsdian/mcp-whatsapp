@@ -36,3 +36,12 @@ def test_cnpj_alfanumerico():
     assert mascarar_documentos("doc 12ABC34501DE35.") == "doc **.***.345/01DE-**."
     assert mascarar_documentos("pedido 12ABC34501DE36") == "pedido 12ABC34501DE36"
     assert mascarar_documentos("11.444.777/0001-61") == "**.***.777/0001-**"
+
+
+def test_codigo_de_energia_nao_e_cpf():
+    # Fictícios. O final do primeiro não é um CPF válido; o do segundo é o CPF de teste.
+    assert mascarar_documentos("4.001.234.567-89") == "4.001.234.567-89"
+    assert mascarar_documentos("1.529.982.247-25") == "1.529.982.247-25"
+    assert mascarar_documentos("UC 4.001.234.567-89 da CPFL") == "UC 4.001.234.567-89 da CPFL"
+    assert mascarar_documentos("CPF no.529.982.247-25") == "CPF no.***.982.247-**"
+    assert mascarar_documentos("lista 1.529.982.247-25") == "lista 1.***.982.247-**"

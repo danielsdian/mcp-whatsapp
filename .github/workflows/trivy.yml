@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: 2026 Daniel Sterzeck Dian
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: Trivy nas imagens publicadas
+
+# O Trivy do docker.yml só vê a imagem no dia do build. Esta varredura semanal pega CVE divulgada
+# depois, nas imagens que estão no GHCR (:latest e :nightly, amd64 e arm64). Cada tag é resolvida
+# para o digest antes da varredura. Resultado em Security > Code scanning.
+on:
+  schedule:
+    - cron: "47 8 * * 1" # segundas, 08:47 UTC (05:47 em Brasília)
+  workflow_dispatch:
+  # Só quando este arquivo muda: valida o workflow no próprio PR (sem publicar SARIF).
+  pull_request:
+    paths:
+      - .github/workflows/trivy.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trivy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  varredura:
+    name: Trivy (${{ matrix.conector }}:${{ matrix.tag }}, ${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # enviar o SARIF para o code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        conector: [bridge, mcp]
+        tag: [latest, nightly]
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Digest publicado
+        id: imagem
+        env:
+          IMAGEM: ghcr.io/${{ github.repository }}/${{ matrix.conector }}
+          TAG: ${{ matrix.tag }}
+        run: |
+          set -euo pipefail
+          digest=$(docker buildx imagetools inspect "$IMAGEM:$TAG" --format '{{json .Manifest}}' | jq -er .digest)
+          echo "ref=$IMAGEM@$digest" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Varredura Trivy (CVSS >= 4.0, com correção disponível)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: remote
+          TRIVY_PLATFORM: linux/${{ matrix.arch }}
+        with:
+          scan-type: image
+          image-ref: ${{ steps.imagem.outputs.ref }}
+          format: sarif
+          output: trivy-publicada-${{ matrix.conector }}-${{ matrix.tag }}-${{ matrix.arch }}.sarif
+          severity: CRITICAL,HIGH,MEDIUM
+          limit-severities-for-sarif: true
+          ignore-unfixed: true
+
+      - name: Publicar no code scanning
+        if: github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-publicada-${{ matrix.conector }}-${{ matrix.tag }}-${{ matrix.arch }}.sarif
+          category: trivy-publicada-${{ matrix.conector }}-${{ matrix.tag }}-${{ matrix.arch }}

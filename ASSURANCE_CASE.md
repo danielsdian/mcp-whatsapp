@@ -77,3 +77,4 @@ Registro da revisão humana de segurança: cada linha abaixo é revisada e aprov
 | Data | Escopo | Resultado |
 | :---- | :---- | :---- |
 | 2026-12-22 | Cisão: repositório próprio a partir da versão 0.8.0 do monorepo ([ADR 0006](docs/adr/0006-cisao-do-monorepo.md)) | Código e garantias inalterados; histórico convertido para SHA-1 sem as assinaturas antigas (as originais seguem verificáveis no monorepo); workflows, regras de arquitetura e documentação trazidos para o repositório |
+| 2026-12-24 | Validações automáticas: govulncheck, zizmor e Trivy semanal; ponte passa a compilar com Go 1.27.5 | O CI e a release compilavam com Go 1.27.0, sem as correções de segurança das versões 1.27.x. govulncheck e zizmor rodam em jobs obrigatórios; `trivy.yml` varre as imagens publicadas. Pendente: restringir o token da App do release-please |

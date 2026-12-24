@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.2](https://github.com/danielsdian/mcp-whatsapp/compare/v0.10.1...v0.10.2) (2026-12-24)
+
+
+### Corrigido
+
+* **ponte:** compila com Go 1.27.5 e adiciona govulncheck, zizmor e Trivy semanal ([#35](https://github.com/danielsdian/mcp-whatsapp/issues/35)) ([011af85](https://github.com/danielsdian/mcp-whatsapp/commit/011af8543999b34cba2aed3001b4de594c133251))
+
+
+### Dependências
+
+* bump debian from `353279d` to `faa19aa` in /docker ([#37](https://github.com/danielsdian/mcp-whatsapp/issues/37)) ([e8fe8bd](https://github.com/danielsdian/mcp-whatsapp/commit/e8fe8bdf099e095b6e5ee21e87d739ea890af852))
+
 ## [0.10.1](https://github.com/danielsdian/mcp-whatsapp/compare/v0.10.0...v0.10.1) (2026-12-23)
 
 

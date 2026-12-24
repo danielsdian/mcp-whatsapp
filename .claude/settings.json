@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Read(**/.env.staging)",
+      "Read(**/.env.test)",
+      "Read(**/claude_desktop_config.json)",
+      "Read(**/package-lock.json)",
+      "Read(./LICENSE)",
+      "Read(./LICENSES/**)",
+      "Read(./dist-mcpb/**)",
+      "Read(**/go.sum)",
+      "Read(**/requirements*.txt)",
+      "Read(**/*.db)",
+      "Read(**/*.db-*)",
+      "Read(**/*.sqlite*)",
+      "Read(**/session/**)"
+    ]
+  }
+}

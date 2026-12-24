@@ -55,7 +55,9 @@ Resumo: resposta inicial em até **72 horas** e toda falha com **CVSS ≥ 4.0** 
 | CodeQL (*code scanning*; Python, Go, JavaScript dos scripts e Actions; `codeql.yml`, sem filtro de caminho) | Todo PR, push e semanal | **Bloqueia o merge** (ruleset da `main`) de PR que introduza alerta de segurança de gravidade média (CVSS ≥ 4.0) ou maior, ou qualquer alerta de nível erro; os demais seguem os prazos acima |
 | Socket Security (`socket.yml`) | Todo PR e push | Analisa dependências e licenças das cadeias pip, Go e npm |
 | OpenSSF Scorecard | Push e semanal | Alertas abertos são tratados nos prazos acima |
-| Trivy (`docker.yml` e `whisper.yml`) | Todo build de imagem | Pacotes do sistema atualizados no build (`apt-get upgrade`, `apk upgrade`) |
+| Trivy (`docker.yml`, `whisper.yml` e `trivy.yml`) | Todo build de imagem; semanal nas imagens publicadas (`trivy.yml`) | Pacotes do sistema atualizados no build (`apt-get upgrade`, `apk upgrade`); achados vão para o *code scanning* e seguem os prazos acima |
+| zizmor (job de estilo do `ci.yml`) | Todo PR e push | Bloqueia o merge com achado nos workflows ou no `dependabot.yml`; exceções justificadas em `.github/zizmor.yml` |
+| govulncheck (job da ponte no `ci.yml`) | Todo PR e push | Bloqueia o merge quando o código da ponte alcança uma vulnerabilidade conhecida (módulos ou biblioteca padrão) |
 
 Antes de uma release: nenhum alerta de SCA ou SAST com CVSS ≥ 4.0 aberto sem correção ou justificativa registrada (falso positivo, não explorável ou sem correção do fornecedor, com data de revisão). Achados aceitos ficam no aviso de segurança ou no PR que os justifica.
 

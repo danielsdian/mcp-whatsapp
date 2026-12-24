@@ -1,0 +1,10 @@
+# Exceções do zizmor (roda no job de estilo do ci.yml).
+rules:
+  dependabot-cooldown:
+    config:
+      days: 3 # política do projeto; atualizações de segurança do Dependabot não têm espera
+  self-repository:
+    disable: true # os workflows locais seguem com "./", que os testes de repositório reconhecem
+  github-app:
+    ignore:
+      - release.yml # pendente: restringir o token da App do release-please (permission-*)

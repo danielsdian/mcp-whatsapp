@@ -16,14 +16,14 @@ jobs:
   auto-merge:
     name: Ligar auto-merge (squash)
     runs-on: ubuntu-latest
-    # Só PRs não-rascunho do mantenedor ou do Dependabot. O merge só acontece depois
-    # que as verificações obrigatórias do ruleset passam.
+    # Só PRs não-rascunho do mantenedor. O merge só acontece depois que as verificações
+    # obrigatórias do ruleset passam. O Dependabot fica em dependabot-auto-merge.yml,
+    # que só mescla minor e patch.
     # PRs de release (release-please) ficam de fora: são mesclados à mão pelo mantenedor.
     if: >-
       !github.event.pull_request.draft &&
       !startsWith(github.event.pull_request.head.ref, 'release-please--') &&
-      (github.event.pull_request.user.login == 'danielsdian' ||
-       github.event.pull_request.user.login == 'dependabot[bot]')
+      github.event.pull_request.user.login == 'danielsdian'
     permissions:
       contents: write # fazer o merge
       pull-requests: write # ligar o auto-merge

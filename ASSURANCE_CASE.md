@@ -62,7 +62,7 @@ As propriedades do nível 3 (build isolado e proveniência não adulterável pel
 
 ## Cadeia de suprimentos
 
-Os lockfiles são versionados e conferidos pelo CI (`go.sum`, `mcp/requirements*.txt` com hashes, `package-lock.json` só das ferramentas de empacotamento); as GitHub Actions são fixadas por SHA completo (exceto os geradores SLSA, por tag); as imagens base, por digest. O Dependabot atualiza Go, pip, npm, Actions e Docker; a política [socket.yml](socket.yml) ignora apenas `dist`, `dist-mcpb`, `.venv` e `coverage`. O ClusterFuzzLite roda o fuzzer `FuzzDescribe` da ponte em todo PR que mexe nela.
+Os lockfiles são versionados e conferidos pelo CI (`go.sum`, `mcp/requirements*.txt` com hashes, `package-lock.json` só das ferramentas de empacotamento); as GitHub Actions são fixadas por SHA completo; as imagens base, por digest. O Dependabot atualiza Go, pip, npm, Actions e Docker; a política [socket.yml](socket.yml) ignora apenas `dist`, `dist-mcpb`, `.venv` e `coverage`. O ClusterFuzzLite roda o fuzzer `FuzzDescribe` da ponte em todo PR que mexe nela.
 
 ## Riscos conhecidos
 
@@ -78,3 +78,4 @@ Registro da revisão humana de segurança: cada linha abaixo é revisada e aprov
 | :---- | :---- | :---- |
 | 2026-12-22 | Cisão: repositório próprio a partir da versão 0.8.0 do monorepo ([ADR 0006](docs/adr/0006-cisao-do-monorepo.md)) | Código e garantias inalterados; histórico convertido para SHA-1 sem as assinaturas antigas (as originais seguem verificáveis no monorepo); workflows, regras de arquitetura e documentação trazidos para o repositório |
 | 2026-12-24 | Validações automáticas: govulncheck, zizmor e Trivy semanal; ponte passa a compilar com Go 1.27.5 | O CI e a release compilavam com Go 1.27.0, sem as correções de segurança das versões 1.27.x. govulncheck e zizmor rodam em jobs obrigatórios; `trivy.yml` varre as imagens publicadas. Pendente: restringir o token da App do release-please |
+| 2026-12-27 | SLSA Build Level 3 com atestados do GitHub em workflows reutilizáveis, no lugar do `slsa-github-generator` (sem manutenção) | Seção [SLSA](#conformidade-slsa-build-level-3): build e atestado em `release-mcpb.yml`, `whisper-imagem.yml` e `docker.yml`; todas as Actions por SHA; publicação sem cache de build. A conferir na primeira release após o merge |

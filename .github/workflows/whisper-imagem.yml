@@ -261,7 +261,7 @@ jobs:
             fontes+=("$IMAGE@$d")
           done
           docker buildx imagetools create "${args[@]}" --metadata-file indice.json "${fontes[@]}"
-          digest=$(jq -er '."containerimage.digest"' indice.json)
+          digest=$(jq -er '."containerimage.descriptor".digest' indice.json)
           echo "digest=$digest" | tee -a "$GITHUB_OUTPUT"
 
       - name: Atestado de proveniência (Sigstore)

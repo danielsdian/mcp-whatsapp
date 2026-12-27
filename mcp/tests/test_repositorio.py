@@ -126,6 +126,11 @@ def test_minimos_da_varredura_no_lockfile():
             assert atual >= minimos[nome], f"{caminho}@{versao}"
 
 
+def test_whisper_runtime_distroless():
+    ultimo = [linha for linha in instrucoes("docker/whisper.Dockerfile") if linha.startswith("FROM ")][-1]
+    assert ultimo.startswith("FROM gcr.io/distroless/cc-debian13:nonroot@sha256:")
+
+
 # --- GitHub Actions e SLSA Build Level 3 ---
 
 

@@ -142,8 +142,9 @@ jobs:
           docker logs whisper 2>&1 | grep -iE 'load_backend|system_info' || true
           echo "$resposta"
           echo "$resposta" | grep -qi 'your country' || { docker logs whisper; exit 1; }
-          test "$(docker exec whisper id -u)" = 65534
-          # O HEALTHCHECK da imagem (GET /health por /dev/tcp) tem de chegar a healthy.
+          # Imagem distroless, sem "id": o uid sai do /proc do runner.
+          test "$(awk '/^Uid:/ {print $2}' "/proc/$(docker inspect -f '{{.State.Pid}}' whisper)/status")" = 65534
+          # O HEALTHCHECK da imagem (whisper-saude, GET /health) tem de chegar a healthy.
           for _ in $(seq 30); do [ "$(docker inspect -f '{{.State.Health.Status}}' whisper)" = healthy ] && break; sleep 2; done
           test "$(docker inspect -f '{{.State.Health.Status}}' whisper)" = healthy || { docker inspect -f '{{json .State.Health}}' whisper; exit 1; }
 

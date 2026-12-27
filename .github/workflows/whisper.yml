@@ -18,11 +18,13 @@ on:
     branches: [main]
     paths:
       - docker/whisper.Dockerfile
+      - docker/whisper-saude.c
       - .github/workflows/whisper.yml
       - .github/workflows/whisper-imagem.yml
   pull_request:
     paths:
       - docker/whisper.Dockerfile
+      - docker/whisper-saude.c
       - .github/workflows/whisper.yml
       - .github/workflows/whisper-imagem.yml
   schedule:

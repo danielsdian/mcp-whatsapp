@@ -40,7 +40,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: docker-${{ github.ref }}
+  # A versão entra no grupo para um push na main não cancelar a publicação de uma release.
+  group: docker-${{ github.ref }}-${{ inputs.versao || 'main' }}
   cancel-in-progress: ${{ inputs.versao == '' }}
 
 jobs:

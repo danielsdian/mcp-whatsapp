@@ -105,9 +105,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.whatsapp_tag }}
         run: |
+          set -euo pipefail
           sha256sum -c --strict SHA256SUMS.txt
           { echo SHA256SUMS.txt; awk '{print $2}' SHA256SUMS.txt; } | while read -r arquivo; do
-            gh attestation verify "$arquivo" --repo "$GITHUB_REPOSITORY" --bundle "$TAG.intoto.jsonl" \
+            gh attestation verify "$arquivo" --repo "$GITHUB_REPOSITORY" --bundle "$TAG.intoto.jsonl" --source-digest "$GITHUB_SHA" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-mcpb.yml"
           done
       - name: Anexar à release

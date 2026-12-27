@@ -22,6 +22,7 @@ def token(chave=CHAVE, alg="ES256", **claims):
     dados = {
         "sub": "auth0|123",
         "email": "dono@exemplo.com.br",
+        "email_verified": True,
         "iss": EMISSOR,
         "aud": URL,
         "exp": int(time.time()) + 300,
@@ -88,10 +89,19 @@ async def test_token_valido():
         {"exp": int(time.time()) - 60},
         {"sub": None},
         {"email": "outro@exemplo.com.br"},
+        {"email_verified": None},
+        {"email_verified": False},
+        {"email_verified": "true"},
     ],
 )
 async def test_token_recusado(ruim):
     assert await verificador().verify_token(token(**ruim)) is None
+
+
+@pytest.mark.anyio
+async def test_sub_na_lista_nao_depende_do_email():
+    cfg = OAuthConfig(recurso=URL, emissor=EMISSOR, audiencia=URL, usuarios=("auth0|123",))
+    assert await verificador(cfg).verify_token(token(email_verified=None)) is not None
 
 
 @pytest.mark.anyio

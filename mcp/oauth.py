@@ -5,7 +5,8 @@
 O MCP é só *resource server*: login, consentimento e emissão de tokens ficam num provedor externo
 (Auth0, Keycloak, Authentik...). Aqui o access token (JWT) é conferido pela chave pública do
 provedor (JWKS): emissor, audiência (a URL pública do conector), validade, `sub` e algoritmo
-assimétrico. Depois, só passa quem está em MCP_OAUTH_USUARIOS. Nada é guardado além da chave pública.
+assimétrico. Depois, só passa quem está em MCP_OAUTH_USUARIOS
+(pelo `sub`, ou pelo e-mail com `email_verified: true`). Nada é guardado além da chave pública.
 """
 
 from __future__ import annotations
@@ -126,9 +127,12 @@ class VerificadorJwt:
         except (jwt.PyJWTError, ValueError):
             return None
         sub = str(dados["sub"]).lower()
-        email = dados.get("email")
+        # E-mail só identifica quando o provedor afirma que a caixa é da pessoa (OIDC email_verified).
+        email = dados.get("email") if dados.get("email_verified") is True else None
         email = email.lower() if isinstance(email, str) else None
-        if sub not in self.config.usuarios and email not in self.config.usuarios:
+        # Entrada com "@" é e-mail: só vale pelo claim verificado, nunca por um `sub` com cara de e-mail.
+        por_sub = "@" not in sub and sub in self.config.usuarios
+        if not por_sub and email not in self.config.usuarios:
             return None
         escopos = dados.get("scope") or dados.get("scp") or []
         if isinstance(escopos, str):

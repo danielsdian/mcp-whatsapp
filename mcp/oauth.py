@@ -130,7 +130,9 @@ class VerificadorJwt:
         # E-mail só identifica quando o provedor afirma que a caixa é da pessoa (OIDC email_verified).
         email = dados.get("email") if dados.get("email_verified") is True else None
         email = email.lower() if isinstance(email, str) else None
-        if sub not in self.config.usuarios and email not in self.config.usuarios:
+        # Entrada com "@" é e-mail: só vale pelo claim verificado, nunca por um `sub` com cara de e-mail.
+        por_sub = "@" not in sub and sub in self.config.usuarios
+        if not por_sub and email not in self.config.usuarios:
             return None
         escopos = dados.get("scope") or dados.get("scp") or []
         if isinstance(escopos, str):

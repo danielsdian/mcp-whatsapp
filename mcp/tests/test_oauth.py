@@ -92,6 +92,7 @@ async def test_token_valido():
         {"email_verified": None},
         {"email_verified": False},
         {"email_verified": "true"},
+        {"sub": "dono@exemplo.com.br", "email": None, "email_verified": None},
     ],
 )
 async def test_token_recusado(ruim):

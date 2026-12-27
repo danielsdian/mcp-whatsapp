@@ -120,7 +120,7 @@ MCP_OAUTH_USUARIOS=voce@exemplo.com.br                 # e-mail ou sub permitido
 # MCP_OAUTH_ESCOPOS=                                   # escopos exigidos em todo token
 ```
 
-Quem entra na lista por **e-mail** precisa de um access token com `email` e `email_verified: true` (booleano). Sem o `email_verified`, o MCP responde `401`; nesse caso, liste o `sub` do usuário em `MCP_OAUTH_USUARIOS`.
+Quem entra na lista por **e-mail** precisa de um access token com `email` e `email_verified: true` (booleano). Sem o `email_verified`, o MCP responde `401`; nesse caso, liste o `sub` do usuário em `MCP_OAUTH_USUARIOS`. Uma entrada com `@` é tratada como e-mail e nunca casa pelo `sub`.
 
 **Authelia:** o access token só é JWT quando o client define `access_token_signed_response_alg`, e só leva `email` e `email_verified` se a claims policy do client listar os dois (eles entram quando o escopo `email` é concedido). Se você usa e-mail na lista, confira isso no `configuration.yml` **antes** de atualizar:
 

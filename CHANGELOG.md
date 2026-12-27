@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.11.0](https://github.com/danielsdian/mcp-whatsapp/compare/v0.10.2...v0.11.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* quem está em MCP_OAUTH_USUARIOS por e-mail precisa de um access token com email_verified: true; o acesso pelo sub não muda.
+
+### Corrigido
+
+* exigir email_verified para liberar usuário pelo e-mail no OAuth ([#43](https://github.com/danielsdian/mcp-whatsapp/issues/43)) ([c62a7af](https://github.com/danielsdian/mcp-whatsapp/commit/c62a7afd801925d6eda9ba0f41e35c5e318b794d))
+
 ## [0.10.2](https://github.com/danielsdian/mcp-whatsapp/compare/v0.10.1...v0.10.2) (2026-12-24)
 
 

@@ -17,7 +17,6 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[2]
 DOCKERFILES = ["docker/whisper.Dockerfile", "bridge/Dockerfile", "mcp/Dockerfile"]
-GERADOR = re.compile(r"uses: slsa-framework/slsa-github-generator/\.github/workflows/(\w+)\.yml@v\d+\.\d+\.\d+ ")
 
 
 def ler(arquivo: str) -> str:
@@ -138,25 +137,27 @@ def test_actions_fixadas_por_sha():
             if not m or m.group(1).startswith("./"):
                 continue
             alvo = m.group(1)
-            if alvo.startswith("slsa-framework/slsa-github-generator/"):
-                assert re.search(r"@v\d+\.\d+\.\d+$", alvo), f"{wf.name}: {alvo}"
-                continue
             if not re.search(r"@[0-9a-f]{40}$", alvo):
                 ruins.append(f"{wf.name}: {alvo}")
     assert ruins == []
 
 
-def test_release_build_so_le_e_proveniencia_separada():
+def test_release_build_so_le_e_atestado_separado():
     release = ler(".github/workflows/release.yml")
-    build = job(release, "mcpb-whatsapp")
-    assert re.search(r"permissions:\n {6}contents: read\n {4}outputs:", build)
+    assert "uses: ./.github/workflows/release-mcpb.yml" in job(release, "mcpb-whatsapp")
+    wf = ler(".github/workflows/release-mcpb.yml")
+    build = job(wf, "build")
+    assert re.search(r"permissions:\n {6}contents: read\n {4}steps:", build)
     assert not re.search(r"id-token|attestations|attest-build-provenance", build)
-    assert GERADOR.search(job(release, "proveniencia-whatsapp")).group(1) == "generator_generic_slsa3"
-    assert "base64 -d | sha256sum -c --strict" in job(release, "anexar-whatsapp")
+    assert "actions/attest-build-provenance@" in job(wf, "atestado")
+    assert not re.search(r"actions/checkout|npm ", job(wf, "atestado"))
+    anexar = job(release, "anexar-whatsapp")
+    assert '--signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-mcpb.yml"' in anexar
+    assert not re.search(r"id-token|attestations", anexar)
 
 
 def test_release_compila_a_ponte_de_forma_reproduzivel():
-    build = job(ler(".github/workflows/release.yml"), "mcpb-whatsapp")
+    build = job(ler(".github/workflows/release-mcpb.yml"), "build")
     assert 'CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w"' in build
     alvos = re.search(r"for alvo in ([^;]+);", build).group(1).split()
     assert alvos == ["darwin/arm64", "darwin/amd64", "windows/amd64", "linux/amd64", "linux/arm64"]
@@ -169,7 +170,7 @@ def test_release_compila_a_ponte_de_forma_reproduzivel():
 def test_release_publica_vex_e_proveniencia_e_so_publica_no_fim():
     release = ler(".github/workflows/release.yml")
     assert "dist-mcpb/openvex.json" in release
-    assert "provenance-name: ${{ needs.release-please.outputs.whatsapp_tag }}.intoto.jsonl" in release
+    assert 'cp "$PACOTE" "$TAG.intoto.jsonl"' in ler(".github/workflows/release-mcpb.yml")
     assert "dist-mcpb/*.intoto.jsonl" in release
     assert re.search(
         r"publicar-whatsapp:\n(?:.*\n)*?    needs: \[release-please, imagens-whatsapp, anexar-whatsapp\]", release
@@ -186,7 +187,6 @@ def test_release_concede_ao_docker_yml_as_permissoes_dos_jobs_dele():
         "packages: write",
         "id-token: write",
         "attestations: write",
-        "actions: read",
         "security-events: write",
     ):
         assert permissao in chamador
@@ -195,7 +195,8 @@ def test_release_concede_ao_docker_yml_as_permissoes_dos_jobs_dele():
 def test_docker_image_nao_assina():
     docker = ler(".github/workflows/docker.yml")
     assert not re.search(r"id-token|attestations|attest-build-provenance", job(docker, "image"))
-    assert GERADOR.search(job(docker, "proveniencia")).group(1) == "generator_container_slsa3"
+    assert not re.search(r"\n {2}push:\n", docker)
+    assert "uses: ./.github/workflows/docker.yml" in ler(".github/workflows/docker-main.yml")
     assert "actions/attest-build-provenance@" in job(docker, "atestado")
 
 

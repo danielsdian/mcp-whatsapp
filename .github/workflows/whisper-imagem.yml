@@ -117,8 +117,9 @@ jobs:
             DEBIAN_UPGRADE_REV=${{ needs.versoes.outputs.semana }}
           load: true
           tags: ${{ env.TESTE }}
-          cache-from: type=gha,scope=whisper-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=whisper-${{ matrix.arch }}
+          # Só o build de verificação (PR) usa cache; o que é publicado sai de build limpo (SLSA L3).
+          cache-from: ${{ github.event_name == 'pull_request' && format('type=gha,scope=whisper-{0}', matrix.arch) || '' }}
+          cache-to: ${{ github.event_name == 'pull_request' && format('type=gha,mode=max,scope=whisper-{0}', matrix.arch) || '' }}
 
       # Mesmas restrições do compose do DOCKER.md: uid 65534, só leitura, tmpfs em /tmp, sem capacidades.
       - name: Teste de ponta a ponta (ogg/opus → texto)
@@ -171,7 +172,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Mesmo build, já em cache, agora enviado com SBOM e proveniência numa tag por arquitetura.
+      # Mesmo build (camadas no builder deste job), agora enviado com SBOM e proveniência numa tag por arquitetura.
       - name: Push da arquitetura
         id: push
         if: github.event_name != 'pull_request'
@@ -188,7 +189,7 @@ jobs:
             DEBIAN_UPGRADE_REV=${{ needs.versoes.outputs.semana }}
           push: true
           tags: ${{ env.IMAGE }}:${{ env.ARCH_TAG }}
-          cache-from: type=gha,scope=whisper-${{ matrix.arch }}
+          cache-from: ${{ github.event_name == 'pull_request' && format('type=gha,scope=whisper-{0}', matrix.arch) || '' }}
           provenance: true
           sbom: true
 

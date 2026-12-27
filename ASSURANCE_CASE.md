@@ -38,12 +38,14 @@ O conector é escrito em Go (ponte) e Python (MCP) e não usa o núcleo TypeScri
 
 ## Conformidade SLSA Build Level 3
 
-Os workflows [release.yml](.github/workflows/release.yml), [docker.yml](.github/workflows/docker.yml) e [whisper.yml](.github/workflows/whisper.yml) separam quem compila de quem assina. Os jobs de build rodam em runners GitHub efêmeros, com checkout sem persistência de credenciais e só `contents: read` (mais `packages: write` e `security-events: write` no build das imagens): sem `id-token: write` nem `attestations: write`, não conseguem emitir nem alterar proveniência. Eles entregam apenas os arquivos e os hashes; a proveniência SLSA v1 vem dos geradores oficiais e isolados do [slsa-github-generator](https://github.com/slsa-framework/slsa-github-generator), workflows reutilizáveis cuja identidade (workflow e tag) fica no certificado Sigstore:
+Os workflows [release.yml](.github/workflows/release.yml), [docker.yml](.github/workflows/docker.yml) e [whisper-imagem.yml](.github/workflows/whisper-imagem.yml) separam quem compila de quem assina. Os jobs de build rodam em runners GitHub efêmeros, com checkout sem persistência de credenciais e só `contents: read` (mais `packages: write` e `security-events: write` no build das imagens): sem `id-token: write` nem `attestations: write`, não conseguem emitir nem alterar proveniência. Eles entregam apenas os arquivos e os hashes; a proveniência SLSA v1 vem dos geradores oficiais e isolados do [slsa-github-generator](https://github.com/slsa-framework/slsa-github-generator), workflows reutilizáveis cuja identidade (workflow e tag) fica no certificado Sigstore:
 
 | Artefato | Gerador | Proveniência |
 | :---- | :---- | :---- |
 | `.mcpb`, SBOMs, `openvex.json`, `SHA256SUMS.txt` e binários da ponte | `generator_generic_slsa3` | `<tag>.intoto.jsonl` na release |
 | Imagens Docker | `generator_container_slsa3` | No registro, ligada ao digest |
+
+A imagem `whisper` é a exceção: o [whisper.yml](.github/workflows/whisper.yml) chama o workflow reutilizável [whisper-imagem.yml](.github/workflows/whisper-imagem.yml), que compila sem `id-token` e atesta em outro job, com o atestado do GitHub (`actions/attest-build-provenance`).
 
 Antes de anexar à release, o job `anexar-whatsapp` confere que os arquivos são exatamente os que o gerador assinou (`sha256sum -c` dos sujeitos) e só então emite, também fora do build, o atestado do GitHub (`actions/attest-build-provenance`, pacote em `<tag>.sigstore.json`). O build confere que a tag da release aponta para o commit do evento, que é o que a proveniência descreve. Os geradores são referenciados por tag (`@vX.Y.Z`), não por SHA, porque eles conferem a própria ref para emitir a identidade do builder; é a exceção que o OpenSSF Scorecard (Pinned-Dependencies) aceita. As demais Actions continuam fixadas por SHA completo.
 

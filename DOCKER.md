@@ -170,4 +170,11 @@ slsa-verifier verify-image ghcr.io/danielsdian/mcp-whatsapp/bridge@sha256:<diges
   --source-uri github.com/danielsdian/mcp-whatsapp --source-branch main
 ```
 
-O mesmo vale para `mcp` e `whisper` (este pelo workflow `whisper.yml`). A proveniência e o SBOM do BuildKit continuam disponíveis com `docker buildx imagetools inspect <imagem> --format '{{json .Provenance}}'`.
+O mesmo vale para `mcp`. A imagem `whisper` é compilada e atestada no workflow reutilizável `whisper-imagem.yml` (SLSA Build Level 3):
+
+```bash
+gh attestation verify oci://ghcr.io/danielsdian/mcp-whatsapp/whisper:<versão> --repo danielsdian/mcp-whatsapp \
+  --signer-workflow danielsdian/mcp-whatsapp/.github/workflows/whisper-imagem.yml
+```
+
+A proveniência e o SBOM do BuildKit continuam disponíveis com `docker buildx imagetools inspect <imagem> --format '{{json .Provenance}}'`.

@@ -7,8 +7,9 @@
 # - ffmpeg estático e mínimo, só para converter opus/ogg (WhatsApp), mp3, m4a, wav e flac em WAV 16 kHz;
 # - whisper.cpp com todas as variantes de CPU (GGML_CPU_ALL_VARIANTS): ao iniciar, o ggml carrega a
 #   mais rápida que a CPU do servidor suporta, então a mesma imagem serve a qualquer VPS;
-# - runtime debian:trixie-slim atualizado, sem compiladores, com usuário sem privilégios;
-# - não dá para usar distroless: o whisper-server chama o ffmpeg pelo shell (--convert).
+# - runtime distroless (cc-debian13): sem gerenciador de pacotes, coreutils, util-linux nem perl, com
+#   usuário sem privilégios. O whisper-server chama o ffmpeg por system() (--convert), que exige
+#   /bin/sh: entra só o dash, com os metadados do dpkg para o Trivy continuar a vê-lo.
 # Cada tag é conferida contra o commit esperado (WHISPER_COMMIT, FFMPEG_COMMIT): uma tag movida no
 # upstream quebra o build em vez de entrar na imagem.
 # Uso no compose: veja DOCKER.md, seção WhatsApp.
@@ -51,11 +52,25 @@ RUN cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DBUILD_SHARED_L
  && cp -a build/bin/whisper-server build/bin/*.so* /opt/whisper/ \
  && ls /opt/whisper/libggml-cpu-*.so
 
-FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+# HEALTHCHECK sem bash: GET /health (200 só com o modelo carregado; 503 enquanto carrega).
+COPY whisper-saude.c /saude/
+RUN gcc -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fPIE -pie \
+      -Wl,-z,relro,-z,now -o /saude/whisper-saude /saude/whisper-saude.c
+
+# O único pacote Debian que o runtime distroless não traz: o dash, como /bin/sh, na árvore em que vai
+# para a imagem final (libgomp1 e libstdc++6 já vêm na cc-debian13).
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS shell
 # Muda a cada semana no workflow, para o cache não segurar o apt-get upgrade.
 ARG DEBIAN_UPGRADE_REV=2026-W51
-RUN echo "debian-upgrade ${DEBIAN_UPGRADE_REV}" && apt-get update && apt-get -y upgrade && apt-get install -y --no-install-recommends libgomp1 \
- && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/*
+RUN echo "debian-upgrade ${DEBIAN_UPGRADE_REV}" && apt-get update && apt-get -y upgrade \
+ && mkdir -p /runtime/usr/bin /runtime/var/lib/dpkg/status.d \
+ && cp /usr/bin/dash /runtime/usr/bin/sh \
+ && dpkg-query --status dash > /runtime/var/lib/dpkg/status.d/dash \
+ && cp --parents /usr/share/doc/dash/copyright /runtime
+
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
+COPY --from=shell /runtime/ /
+COPY --from=build /saude/whisper-saude /usr/local/bin/whisper-saude
 COPY --from=build /opt/ffmpeg/bin/ffmpeg /usr/local/bin/ffmpeg
 COPY --from=build /opt/whisper/ /opt/whisper/
 ENV PATH=/opt/whisper:$PATH \
@@ -63,8 +78,7 @@ ENV PATH=/opt/whisper:$PATH \
 # O --convert grava WAVs temporários no --tmp-dir (padrão: diretório atual); com read_only, monte tmpfs em /tmp.
 WORKDIR /tmp
 USER 65534:65534
-# GET /health do whisper-server (200 só com o modelo carregado; 503 enquanto carrega) pelo /dev/tcp do
-# bash, sem curl na imagem. Porta 8080 (a do compose do DOCKER.md); com outra --port, troque no compose.
+# Porta 8080 (a do compose do DOCKER.md); com outra --port, troque no compose: ["CMD", "whisper-saude", "<porta>"].
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
-  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && read -r _ status _ <&3 && [ \"$status\" = 200 ]"]
+  CMD ["whisper-saude", "8080"]
 ENTRYPOINT ["whisper-server"]

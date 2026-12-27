@@ -1,0 +1,23 @@
+name: Imagens Docker (main)
+
+# A cada push na main (ou à mão), publica :nightly e :sha-<commit> chamando o docker.yml, para
+# que build e atestado aconteçam no workflow reutilizável (SLSA Build Level 3).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  imagens:
+    name: imagens
+    permissions:
+      contents: read
+      packages: write # publica no ghcr.io
+      security-events: write # SARIF do Trivy
+      id-token: write # usada só pelo job atestado
+      attestations: write # idem
+    uses: ./.github/workflows/docker.yml

@@ -1,0 +1,113 @@
+name: Build da extensão .mcpb
+
+# Chamado pelo release.yml. Build e atestado ficam neste arquivo para que a proveniência aponte
+# para ele (SLSA Build Level 3): o job build só lê o repositório e não consegue assinar; o job
+# atestado assina e não executa código do projeto.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Tag da release"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      # A proveniência descreve o commit do evento (GITHUB_SHA): a tag tem de apontar para ele.
+      - name: Conferir que a tag é o commit do evento
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::A tag $TAG não aponta para $GITHUB_SHA; a proveniência descreveria outro commit." >&2
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      # Go para compilar a ponte e gerar o SBOM dela; sem cache na release (evita cache envenenado).
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: bridge/go.mod
+          cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run mcpb
+      # Ponte Go compilada aqui, no job só de leitura; os binários entram no SHA256SUMS.txt e, por ele,
+      # no atestado de proveniência (job atestado). Parâmetros reproduzíveis: CGO_ENABLED=0, -trimpath, -s -w.
+      - name: Compilar a ponte
+        working-directory: bridge
+        run: |
+          for alvo in darwin/arm64 darwin/amd64 windows/amd64 linux/amd64 linux/arm64; do
+            os=${alvo%/*}; arch=${alvo#*/}; ext=""; [ "$os" = windows ] && ext=.exe
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "../dist-mcpb/wa-bridge-$os-$arch$ext" .
+          done
+      - name: SBOM e SHA256SUMS
+        run: |
+          uv export --directory dist-mcpb/whatsapp/server --format cyclonedx1.5 --frozen --no-dev --quiet > dist-mcpb/whatsapp-sbom.cdx.json
+          # SBOM da ponte Go (módulos compilados nos binários wa-bridge-*), com versão fixa da ferramenta.
+          (cd bridge && go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0 mod -licenses -json -output ../dist-mcpb/whatsapp-bridge-sbom.cdx.json .)
+          cp .openvex.json dist-mcpb/openvex.json
+          # SHA256SUMS.txt lista os binários, os dois SBOMs e o VEX.
+          cd dist-mcpb && sha256sum *.mcpb wa-bridge-* *-sbom.cdx.json openvex.json > SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-whatsapp
+          path: |
+            dist-mcpb/*.mcpb
+            dist-mcpb/wa-bridge-*
+            dist-mcpb/*-sbom.cdx.json
+            dist-mcpb/openvex.json
+            dist-mcpb/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 5
+
+  atestado:
+    name: atestado de proveniência
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # assinatura sem chave (Sigstore)
+      attestations: write # grava o atestado no GitHub
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-whatsapp
+          path: dist-mcpb
+      # Sujeitos: o SHA256SUMS.txt e tudo o que ele lista.
+      - name: Sujeitos da proveniência
+        working-directory: dist-mcpb
+        run: |
+          sha256sum -c --strict SHA256SUMS.txt
+          { cat SHA256SUMS.txt; sha256sum SHA256SUMS.txt; } > "$RUNNER_TEMP/sujeitos.txt"
+      - id: atestado
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/sujeitos.txt
+      - name: Arquivo de proveniência (.intoto.jsonl)
+        env:
+          TAG: ${{ inputs.tag }}
+          PACOTE: ${{ steps.atestado.outputs.bundle-path }}
+        run: cp "$PACOTE" "$TAG.intoto.jsonl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proveniencia-whatsapp
+          path: "*.intoto.jsonl"
+          if-no-files-found: error
+          retention-days: 5

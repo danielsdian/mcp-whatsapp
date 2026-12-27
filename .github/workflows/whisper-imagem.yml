@@ -173,6 +173,7 @@ jobs:
 
       # Mesmo build, já em cache, agora enviado com SBOM e proveniência numa tag por arquitetura.
       - name: Push da arquitetura
+        id: push
         if: github.event_name != 'pull_request'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -191,6 +192,21 @@ jobs:
           provenance: true
           sbom: true
 
+      # O índice e o atestado usam o digest do que este job publicou, não a tag, que pode mudar.
+      - name: Guardar o digest
+        if: github.event_name != 'pull_request'
+        env:
+          ARCH: ${{ matrix.arch }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: echo "$DIGEST" > "digest-$ARCH"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: digest-whisper-${{ matrix.arch }}
+          path: digest-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 1
+
   manifesto:
     name: manifesto multi-arquitetura
     needs: [versoes, build]
@@ -204,6 +220,11 @@ jobs:
     env:
       VERSAO: ${{ needs.versoes.outputs.whisper }}-${{ needs.versoes.outputs.ffmpeg }}
     steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-whisper-*
+          path: digests
+          merge-multiple: true
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -232,8 +253,14 @@ jobs:
           set -euo pipefail
           args=()
           while read -r tag; do [ -n "$tag" ] && args+=(-t "$tag"); done <<< "$TAGS"
-          docker buildx imagetools create "${args[@]}" "$IMAGE:$VERSAO-amd64" "$IMAGE:$VERSAO-arm64"
-          digest=$(docker buildx imagetools inspect "$IMAGE:$VERSAO" --format '{{json .Manifest}}' | jq -r .digest)
+          fontes=()
+          for arch in amd64 arm64; do
+            d=$(cat "digests/digest-$arch")
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Digest inesperado ($arch): $d" >&2; exit 1; }
+            fontes+=("$IMAGE@$d")
+          done
+          docker buildx imagetools create "${args[@]}" --metadata-file indice.json "${fontes[@]}"
+          digest=$(jq -er '."containerimage.digest"' indice.json)
           echo "digest=$digest" | tee -a "$GITHUB_OUTPUT"
 
       - name: Atestado de proveniência (Sigstore)

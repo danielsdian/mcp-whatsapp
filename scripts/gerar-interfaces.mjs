@@ -24,7 +24,7 @@ const LER_FERRAMENTAS = `
 import ast, json, pathlib, sys
 saida = []
 def eh_ferramenta(no):
-    return isinstance(no, ast.Call) and getattr(no.func, "id", "") == "ferramenta"
+    return isinstance(no, ast.Call) and getattr(no.func, "id", "") in ("ferramenta", "ferramenta_com_imagens")
 for arq in sorted(pathlib.Path(sys.argv[1]).glob("ferramentas_*.py")):
     arvore = ast.parse(arq.read_text(encoding="utf-8"))
     # Registro tardio: ferramenta(...)(funcao), como o de transcrever_audios.
@@ -94,7 +94,7 @@ const md = [
   "Referência das interfaces do conector: ferramentas MCP, rotas HTTP e variáveis de ambiente.",
   "",
   "- **Saída:** CPF/CNPJ no texto das mensagens passam pela máscara LGPD (`mcp/mascara.py`); erros voltam com `isError`.",
-  "- **Somente leitura:** nenhuma ferramenta envia mensagens; `preparar_resposta` devolve um link para o usuário enviar. `transcrever_audios` só existe com `WA_TRANSCRICAO_URL`.",
+  "- **Somente leitura:** nenhuma ferramenta envia mensagens; `preparar_resposta` devolve um link para o usuário enviar. `transcrever_audios` só existe com `WA_TRANSCRICAO_URL`, e `ver_midia`, com `WA_MIDIAS`.",
   "",
   "## Ferramentas MCP",
   "",

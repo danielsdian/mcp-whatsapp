@@ -77,6 +77,9 @@ func (b *bridge) saveMessage(m *events.Message) {
 	if kind == "áudio" {
 		b.enfileirarAudio(m.Message, chat.String(), m.Info.ID, m.Info.Timestamp)
 	}
+	if !m.IsViewOnce {
+		b.enfileirarMidia(m.Message, m.Info.ID, m.Info.Timestamp)
+	}
 }
 
 func (b *bridge) saveHistory(h *events.HistorySync) {

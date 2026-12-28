@@ -104,6 +104,7 @@ def server(tmp_path_factory):
             "INSERT INTO transcricoes VALUES (?, ?, ?)",
             ("552190000003@s.whatsapp.net", "AUDIO3", "Sobre a vistoria do apartamento, meu CPF é 529.982.247-25"),
         )
+    (db.parent / "midias").mkdir()
     audios = db.parent / "audios"
     audios.mkdir()
     (audios / "AUDIO1.ogg").write_bytes(b"OggS-audio-de-teste")
@@ -112,6 +113,7 @@ def server(tmp_path_factory):
         WA_MCP_TOKEN="t" * 40,
         WA_CONTA="teste",
         WA_EU="Eu",
+        WA_MIDIAS=str(db.parent / "midias"),
         WA_TRANSCRICAO_URL="http://127.0.0.1:9/v1/audio/transcriptions",  # trocado nos testes por um servidor falso
     )
     import server as srv

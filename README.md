@@ -57,6 +57,7 @@ git clone https://github.com/danielsdian/mcp-whatsapp.git && cd mcp-whatsapp
 | `listar_conversas_sem_resposta` | Conversas em que a última mensagem é do contato: há quanto tempo a pessoa espera, quantas mensagens mandou e a última delas |
 | `preparar_resposta` | Rascunho de resposta com um link `wa.me` que abre a conversa com o texto preenchido. **Não envia**: você revisa e aperta enviar |
 | `transcrever_audios` | Texto de até 10 mensagens de voz, pelos ids que as conversas mostram (`[áudio 1:42 #id]`). Só existe com a [transcrição](#️-transcrição-de-áudios) ligada |
+| `ver_midia` | Abre uma foto, documento ou vídeo pelo id que as conversas mostram (`[imagem #id]`). Só existe com as [mídias](#️-fotos-documentos-e-vídeos) ligadas |
 
 Datas em `AAAA-MM-DD` ou `DD/MM/AAAA`; horários em `America/Sao_Paulo`. Todas as ferramentas são marcadas como somente leitura (`readOnlyHint`); `transcrever_audios` também como `openWorldHint`, porque envia o áudio ao serviço de transcrição.
 
@@ -66,7 +67,7 @@ O conector não envia mensagens. Para responder, o Claude redige o texto e chama
 
 ### Cruzar com o ERP
 
-O WhatsApp guarda cada conversa pelo número com DDI, e contas antigas ainda aparecem sem o nono dígito do celular. Cadastros como o do ERP trazem o telefone em formatos variados (`(11) 90000-0001`, `0xx11 9000-0001`, `+55 11 90000-0001`, vários no mesmo campo). As ferramentas normalizam tudo para [E.164](https://pt.wikipedia.org/wiki/E.164) e tentam as duas formas do celular (`mcp/telefone.py`). O Claude usa os dois conectores juntos: lista as pessoas no ERP e passa os telefones para `buscar_conversa_por_telefone`, ou compara a lista de `listar_contatos` com o cadastro. O conector do WhatsApp não chama o ERP. Número sem DDD é buscado pelos 8 dígitos finais e pode achar mais de uma conversa. Áudios aparecem como `[áudio 1:42]` (com `#id` se a transcrição estiver ligada); imagens, vídeos e documentos aparecem com a legenda ou o nome do arquivo.
+O WhatsApp guarda cada conversa pelo número com DDI, e contas antigas ainda aparecem sem o nono dígito do celular. Cadastros como o do ERP trazem o telefone em formatos variados (`(11) 90000-0001`, `0xx11 9000-0001`, `+55 11 90000-0001`, vários no mesmo campo). As ferramentas normalizam tudo para [E.164](https://pt.wikipedia.org/wiki/E.164) e tentam as duas formas do celular (`mcp/telefone.py`). O Claude usa os dois conectores juntos: lista as pessoas no ERP e passa os telefones para `buscar_conversa_por_telefone`, ou compara a lista de `listar_contatos` com o cadastro. O conector do WhatsApp não chama o ERP. Número sem DDD é buscado pelos 8 dígitos finais e pode achar mais de uma conversa. Áudios aparecem como `[áudio 1:42]` (com `#id` se a transcrição estiver ligada); imagens, vídeos e documentos aparecem com a legenda ou o nome do arquivo (e com `#id` quando há arquivo para [abrir](#️-fotos-documentos-e-vídeos)).
 
 ## 🔒 Segurança e LGPD
 
@@ -91,6 +92,7 @@ wa-bridge -data /data -nome "Nome do aparelho" -eu Rótulo [-grupos] [-ignore 55
 | `-ignore` | Números que não devem ser gravados, separados por vírgula |
 | `-audios N` | Baixa as mensagens de voz dos últimos N dias para `<data>/audios/<id>.ogg` e apaga as mais velhas, para a [transcrição](#️-transcrição-de-áudios) (padrão: `0`, não baixa) |
 | `-transcricao URL` | Transcreve em segundo plano os áudios baixados (exige `-audios`), num serviço compatível com `/v1/audio/transcriptions`; chave opcional em `WA_TRANSCRICAO_TOKEN`. `-transcricao-modelo` escolhe o modelo (padrão `whisper-1`) |
+| `-midias N` | Baixa fotos, documentos e vídeos dos últimos N dias para `<data>/midias/` e apaga os mais velhos, para o [`ver_midia`](#️-fotos-documentos-e-vídeos) (padrão: `0`, não baixa) |
 | `-telefone` | Vincula por código de 8 letras digitado no celular; sem esta opção, mostra um QR code |
 | `-log` | Nível de log: `DEBUG`, `INFO`, `WARN` ou `ERROR` (padrão: `INFO`) |
 | `-saude` | Só confere se a ponte em execução está conectada (marca `<data>/saude`, atualizada a cada 30 s) e sai com `0` ou `1`; é o `HEALTHCHECK` da imagem. Sem `-data`, usa o `-data` da ponte em execução |
@@ -127,6 +129,7 @@ docker compose run --rm whatsapp-bridge -data /data -nome "Leitura" -eu Imobilia
 | `WA_TRANSCRICAO_MODELO` | `whisper-1` | Modelo pedido ao serviço |
 | `WA_TRANSCRICAO_TIMEOUT` | `120` | Espera mínima, em segundos; áudios longos ganham 3 s por segundo de áudio |
 | `WA_AUDIOS` | `audios/` ao lado do banco | Pasta dos áudios baixados pela ponte |
+| `WA_MIDIAS` | | Pasta `<data>/midias` da ponte; sem ela, não há `ver_midia` |
 
 O endpoint é `/mcp` com OAuth, ou `/<WA_MCP_TOKEN>/mcp` sem ele: nesse caso, o segredo **chega** ao contêiner (não use `stripprefix` no proxy). O log do servidor fica em `WARNING` para não gravar a URL. Exemplo completo com Traefik no [DOCKER.md](DOCKER.md#compose-com-traefik).
 
@@ -147,6 +150,21 @@ Opcional. A ponte com `-audios 30` baixa as mensagens de voz recebidas e enviada
 Nos dois casos, CPF e CNPJ saem mascarados.
 
 O serviço pode ser qualquer um compatível com a API `/v1/audio/transcriptions` da OpenAI. O recomendado é rodar na mesma máquina, para a voz dos clientes não sair dela: o [servidor do whisper.cpp](https://github.com/ggml-org/whisper.cpp/tree/master/examples/server) com o modelo `small` transcreve português bem numa CPU comum, perto do tempo real (modelos maiores ficaram mais lentos e cortaram o fim do áudio) (exemplo no [DOCKER.md](DOCKER.md#compose-com-traefik)). Também servem [speaches](https://github.com/speaches-ai/speaches), a OpenAI ou o Groq (`WA_TRANSCRICAO_TOKEN` com a chave), mas aí o áudio sai do seu ambiente: veja o [caso de segurança](ASSURANCE_CASE.md#whatsapp).
+
+## 🖼️ Fotos, documentos e vídeos
+
+Opcional e desligado por padrão. Ligue dos dois lados: `-midias 30` na ponte e `WA_MIDIAS=<data>/midias` no MCP. O Claude passa a ver `[imagem #id]`, `[documento #id]` e `[vídeo #id]` nas conversas e abre um arquivo por vez com `ver_midia`:
+
+| Arquivo | O que o Claude recebe |
+| :---- | :---- |
+| Foto (JPEG, PNG, WebP) | A própria imagem |
+| PDF | O texto, com CPF e CNPJ mascarados; de páginas digitalizadas em JPEG, até 5 imagens |
+| DOCX, TXT, CSV | O texto, mascarado (até 20 mil caracteres) |
+| Vídeo (MP4, 3GP) | Só a fala, pelo serviço de [transcrição](#️-transcrição-de-áudios). As cenas não são vistas |
+
+- **LGPD:** a máscara só alcança texto. CPF, CNPJ e outros dados que apareçam **dentro de uma imagem** chegam ao Claude como estão. Ligue apenas se houver base legal para isso.
+- Só o que chegar (ou vier no histórico e ainda estiver no servidor do WhatsApp) depois de ligar é baixado. Arquivos acima de 16 MB, outros formatos e mensagens de visualização única ficam de fora.
+- Com `-grupos`, as mídias dos grupos também são baixadas: considere o espaço em disco e o `-ignore`.
 
 ## 💻 Modo local (Claude Desktop)
 

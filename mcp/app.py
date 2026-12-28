@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import base64
 import functools
 import inspect
 from typing import Annotated, Any
@@ -11,7 +12,7 @@ from typing import Annotated, Any
 from config import CONTA, DESCRICAO, DESCRICOES, EU, OAUTH
 from mascara import mascara_ligada, mascarar_documentos
 from mcp.server.mcpserver import MCPServer
-from mcp_types import CallToolResult, TextContent, ToolAnnotations
+from mcp_types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 from oauth import parametros_servidor
 from pydantic import BaseModel
 from starlette.requests import Request
@@ -58,10 +59,12 @@ class Resposta(str):
     """
 
     dados: dict[str, Any]
+    imagens: list[tuple[bytes, str]]  # (conteúdo, tipo MIME), só nas ferramentas com imagens
 
-    def __new__(cls, texto: str, dados: dict[str, Any]) -> Resposta:
+    def __new__(cls, texto: str, dados: dict[str, Any], imagens: list[tuple[bytes, str]] | None = None) -> Resposta:
         obj = super().__new__(cls, texto)
         obj.dados = dados
+        obj.imagens = imagens or []
         return obj
 
 
@@ -89,6 +92,32 @@ def ferramenta(titulo: str, saida: type[BaseModel], anotacoes: ToolAnnotations =
     return registrar
 
 
+def ferramenta_com_imagens(titulo: str, anotacoes: ToolAnnotations = SO_LEITURA):
+    """Registra uma ferramenta que pode devolver imagens: o texto e depois as imagens, sem outputSchema.
+
+    Sem structuredContent de propósito: há cliente que, havendo campos, entrega só eles ao modelo e
+    descarta o resto do conteúdo, e a imagem se perderia.
+    """
+
+    def registrar(func):
+        @functools.wraps(func)
+        def chamada(*args, **kwargs):
+            r = func(*args, **kwargs)
+            conteudo: list[TextContent | ImageContent] = [TextContent(type="text", text=str(r))]
+            conteudo += [
+                ImageContent(type="image", data=base64.b64encode(dados).decode("ascii"), mime_type=tipo)
+                for dados, tipo in getattr(r, "imagens", [])
+            ]
+            return CallToolResult(content=conteudo)
+
+        assinatura = inspect.signature(func, eval_str=True)
+        chamada.__signature__ = assinatura.replace(return_annotation=CallToolResult)
+        mcp.tool(title=titulo, annotations=anotacoes, structured_output=False)(chamada)
+        return func
+
+    return registrar
+
+
 def _mascarar_dados(valor):
     if isinstance(valor, str):
         return mascarar_documentos(valor)
@@ -108,7 +137,8 @@ def _mascarado(func):
         if not mascara_ligada():
             return resultado
         if isinstance(resultado, Resposta):
-            return Resposta(mascarar_documentos(resultado), _mascarar_dados(resultado.dados))
+            texto = mascarar_documentos(resultado)
+            return Resposta(texto, _mascarar_dados(resultado.dados), resultado.imagens)
         return mascarar_documentos(resultado)
 
     return envolvido

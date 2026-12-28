@@ -29,6 +29,9 @@ func describe(msg *waE2E.Message) (kind, text string) {
 	}
 	if e := msg.GetEditedMessage(); e != nil {
 		k, t := describe(e.GetMessage())
+		if k == "" {
+			return "", ""
+		}
 		return k, "[editada] " + t
 	}
 	switch {
@@ -40,6 +43,8 @@ func describe(msg *waE2E.Message) (kind, text string) {
 		return "imagem", msg.GetImageMessage().GetCaption()
 	case msg.GetVideoMessage() != nil:
 		return "vídeo", msg.GetVideoMessage().GetCaption()
+	case msg.GetPtvMessage() != nil: // vídeo curto redondo ("mensagem de vídeo")
+		return "vídeo", ""
 	case msg.GetAudioMessage() != nil:
 		return "áudio", duracao(msg.GetAudioMessage().GetSeconds())
 	case msg.GetDocumentMessage() != nil:

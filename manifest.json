@@ -36,6 +36,7 @@
         "WA_DESCRICAO": "${user_config.descricao}",
         "WA_EU": "${user_config.eu}",
         "WA_AUDIOS": "${user_config.audios}",
+        "WA_MIDIAS": "${user_config.midias}",
         "WA_TRANSCRICAO_URL": "${user_config.transcricao_url}",
         "WA_TRANSCRICAO_TOKEN": "${user_config.transcricao_token}",
         "WA_TRANSCRICAO_MODELO": "${user_config.transcricao_modelo}"
@@ -86,6 +87,12 @@
       "type": "directory",
       "title": "Pasta dos áudios",
       "description": "Vazio = audios/ ao lado do banco.",
+      "required": false
+    },
+    "midias": {
+      "type": "directory",
+      "title": "Pasta das mídias",
+      "description": "Pasta midias/ da ponte (-midias), para o Claude ver fotos, documentos e vídeos. CPF/CNPJ em imagem não é mascarado. Vazio = desligado.",
       "required": false
     },
     "transcricao_url": {

@@ -5,11 +5,11 @@
 Referência das interfaces do conector: ferramentas MCP, rotas HTTP e variáveis de ambiente.
 
 - **Saída:** CPF/CNPJ no texto das mensagens passam pela máscara LGPD (`mcp/mascara.py`); erros voltam com `isError`.
-- **Somente leitura:** nenhuma ferramenta envia mensagens; `preparar_resposta` devolve um link para o usuário enviar. `transcrever_audios` só existe com `WA_TRANSCRICAO_URL`.
+- **Somente leitura:** nenhuma ferramenta envia mensagens; `preparar_resposta` devolve um link para o usuário enviar. `transcrever_audios` só existe com `WA_TRANSCRICAO_URL`, e `ver_midia`, com `WA_MIDIAS`.
 
 ## Ferramentas MCP
 
-### whatsapp (9)
+### whatsapp (10)
 
 | Ferramenta | Modo | Parâmetros (`?` = opcional) |
 | :---- | :---- | :---- |
@@ -22,6 +22,7 @@ Referência das interfaces do conector: ferramentas MCP, rotas HTTP e variáveis
 | `listar_mensagens_recentes` | leitura | `horas?`, `limite?` |
 | `preparar_resposta` | leitura | `contato`, `texto` |
 | `transcrever_audios` | leitura | `ids` |
+| `ver_midia` | leitura | `id` |
 
 ## Rotas HTTP
 
@@ -50,6 +51,7 @@ Comentários e exemplos em [`.env.example`](../.env.example); detalhes no [READM
 | `WA_TRANSCRICAO_MODELO` | whatsapp | não | `whisper-1` |
 | `WA_TRANSCRICAO_TIMEOUT` | whatsapp | não | `120` |
 | `WA_AUDIOS` | whatsapp | não | `/data/audios` |
+| `WA_MIDIAS` | whatsapp | não | `/data/midias` |
 | `MCP_URL_PUBLICA` | whatsapp | não | `https://mcp.exemplo.com.br/whatsapp/mcp` |
 | `MCP_OAUTH_EMISSOR` | whatsapp | não | `https://auth.exemplo.com.br` |
 | `MCP_OAUTH_USUARIOS` | whatsapp | não | `pessoa@exemplo.com.br` |

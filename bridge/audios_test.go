@@ -43,10 +43,10 @@ func TestGravarELimparAudios(t *testing.T) {
 	b := &bridge{audiosDir: dir, audiosDias: 30}
 	agora := time.Now()
 	velho, novo := filepath.Join(dir, "VELHO.ogg"), filepath.Join(dir, "NOVO.ogg")
-	if err := gravarAudio(velho, []byte("x"), agora.Add(-31*24*time.Hour)); err != nil {
+	if err := gravarArquivo(velho, []byte("x"), agora.Add(-31*24*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if err := gravarAudio(novo, []byte("y"), agora.Add(-time.Hour)); err != nil {
+	if err := gravarArquivo(novo, []byte("y"), agora.Add(-time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(novo + ".tmp"); err == nil {

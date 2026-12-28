@@ -72,8 +72,10 @@ function construirAmbienteWhatsapp(incluirEscrita) {
     ...(process.env.LOCALAPPDATA ? { LOCALAPPDATA: process.env.LOCALAPPDATA } : {}),
     ...(process.env.HOME ? { HOME: process.env.HOME } : {}),
     WA_MCP_TOKEN: "exportacao-tdqs-".repeat(3),
-    // "Com escrita" aqui é a transcrição ligada: só então existe a ferramenta transcrever_audios.
-    ...(incluirEscrita ? { WA_TRANSCRICAO_URL: "http://localhost:8080/v1/audio/transcriptions" } : {}),
+    // "Com escrita" aqui são os opcionais ligados: só então existem transcrever_audios e ver_midia.
+    ...(incluirEscrita
+      ? { WA_TRANSCRICAO_URL: "http://localhost:8080/v1/audio/transcriptions", WA_MIDIAS: "midias" }
+      : {}),
   };
 }
 

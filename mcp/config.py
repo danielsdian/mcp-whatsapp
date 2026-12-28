@@ -24,6 +24,8 @@ MAX_LINHAS = 2000
 # Transcrição de áudios (opcional): endpoint compatível com /v1/audio/transcriptions
 # (whisper.cpp, speaches, OpenAI...). Sem URL, a ferramenta não é registrada.
 AUDIOS_DIR = os.environ.get("WA_AUDIOS") or os.path.join(os.path.dirname(DB_PATH), "audios")
+# Mídias (opcional): pasta <data>/midias que a ponte preenche com -midias. Sem ela, ver_midia não é registrada.
+MIDIAS_DIR = os.environ.get("WA_MIDIAS", "")
 TRANSCRICAO_URL = os.environ.get("WA_TRANSCRICAO_URL", "")
 TRANSCRICAO_TOKEN = os.environ.get("WA_TRANSCRICAO_TOKEN", "")
 TRANSCRICAO_MODELO = os.environ.get("WA_TRANSCRICAO_MODELO", "whisper-1")

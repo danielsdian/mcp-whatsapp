@@ -17,9 +17,12 @@ def _chamar(server, nome, args):
 
 def test_titulo_e_output_schema_em_todas(server):
     ferramentas = _ferramentas(server)
-    assert len(ferramentas) == 9  # com WA_TRANSCRICAO_URL, a transcrição também é registrada
+    assert len(ferramentas) == 10  # com WA_TRANSCRICAO_URL e WA_MIDIAS, as opcionais também são registradas
     for nome, f in ferramentas.items():
         assert f.title, f"{nome} sem título"
+        if nome == "ver_midia":  # devolve imagem: sem outputSchema (veja app.ferramenta_com_imagens)
+            assert f.output_schema is None
+            continue
         esquema = f.output_schema
         assert esquema and esquema["type"] == "object", f"{nome} sem outputSchema"
         assert "aviso" in esquema["properties"], f"{nome}: a resposta sem resultado precisa caber no esquema"

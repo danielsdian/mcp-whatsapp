@@ -225,9 +225,16 @@ func TestDescribeDemaisTipos(t *testing.T) {
 			t.Errorf("describe = %q, quer %q", k, quer)
 		}
 	}
+	if k, _ := describe(&waE2E.Message{PtvMessage: &waE2E.VideoMessage{}}); k != "vídeo" {
+		t.Errorf("vídeo curto redondo: describe = %q, quer vídeo", k)
+	}
 	editada := &waE2E.Message{EditedMessage: &waE2E.FutureProofMessage{Message: texto("novo")}}
 	if _, txt := describe(editada); txt != "[editada] novo" {
 		t.Errorf("editada = %q", txt)
+	}
+	vazia := &waE2E.Message{EditedMessage: &waE2E.FutureProofMessage{}}
+	if k, txt := describe(vazia); k != "" || txt != "" {
+		t.Errorf("editada sem conteúdo = %q %q", k, txt)
 	}
 }
 
@@ -260,7 +267,7 @@ func TestFalhasDeGravacaoNaoDerrubamAPonte(t *testing.T) {
 	b := ponteDeTeste(t, opcoes{audios: 1})
 	b.db.Close()
 	b.store(types.NewJID("5511900000001", types.DefaultUserServer), "X", "x", false, time.Now(), "texto", "oi", "")
-	if err := gravarAudio(filepath.Join(t.TempDir(), "nao-existe", "a.ogg"), []byte("x"), time.Now()); err == nil {
+	if err := gravarArquivo(filepath.Join(t.TempDir(), "nao-existe", "a.ogg"), []byte("x"), time.Now()); err == nil {
 		t.Fatal("gravar em pasta inexistente deveria falhar")
 	}
 }

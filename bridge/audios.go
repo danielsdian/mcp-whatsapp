@@ -113,16 +113,16 @@ func (b *bridge) baixarAudio(p pedidoAudio) {
 		b.log.Debugf("áudio não baixado: %v", err)
 		return
 	}
-	if err := gravarAudio(destino, dados, p.ts); err != nil {
+	if err := gravarArquivo(destino, dados, p.ts); err != nil {
 		b.log.Warnf("gravando áudio: %v", err)
 		return
 	}
 	b.enfileirarTranscricao(p, destino)
 }
 
-// gravarAudio grava num temporário e renomeia, para o MCP nunca ler um arquivo pela metade.
+// gravarArquivo grava num temporário e renomeia, para o MCP nunca ler um arquivo pela metade.
 // A data do arquivo é a da mensagem, que a limpeza usa.
-func gravarAudio(destino string, dados []byte, ts time.Time) error {
+func gravarArquivo(destino string, dados []byte, ts time.Time) error {
 	tmp := destino + ".tmp"
 	if err := os.WriteFile(tmp, dados, 0o640); err != nil {
 		return err
@@ -136,8 +136,12 @@ func gravarAudio(destino string, dados []byte, ts time.Time) error {
 
 // limparAudios apaga os áudios mais velhos que o prazo.
 func (b *bridge) limparAudios(agora time.Time) {
-	arquivos, _ := filepath.Glob(filepath.Join(b.audiosDir, "*.ogg*"))
-	limite := agora.Add(-time.Duration(b.audiosDias) * 24 * time.Hour)
+	limparPasta(filepath.Join(b.audiosDir, "*.ogg*"), agora.Add(-time.Duration(b.audiosDias)*24*time.Hour))
+}
+
+// limparPasta apaga os arquivos do padrão com data anterior ao limite.
+func limparPasta(padrao string, limite time.Time) {
+	arquivos, _ := filepath.Glob(padrao)
 	for _, f := range arquivos {
 		if info, err := os.Stat(f); err == nil && info.ModTime().Before(limite) {
 			os.Remove(f)

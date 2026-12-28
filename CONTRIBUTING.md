@@ -83,7 +83,7 @@ O mantenedor é o dono de todo o código (veja [`CODEOWNERS`](.github/CODEOWNERS
 - **Dependabot:** o [`dependabot-auto-merge.yml`](.github/workflows/dependabot-auto-merge.yml) liga o auto-merge só em atualizações minor e patch; major, e atualizações sem versão (só o digest de uma imagem), o mantenedor revisa e mescla.
 - **PRs de release:** o mantenedor faz o merge à mão.
 
-O [CodeRabbit](https://coderabbit.ai), configurado em [`.coderabbit.yaml`](.coderabbit.yaml), também revisa os PRs. A revisão é consultiva (não aprova e não substitui o CI), mas as conversas que ele abre precisam ser resolvidas como as demais. Ele não revisa sozinho repositórios com menos de 10 estrelas: nesse caso, peça com um comentário `@coderabbitai review`.
+O [CodeRabbit](https://coderabbit.ai), configurado em [`.coderabbit.yaml`](.coderabbit.yaml), também revisa os PRs. Ela é estrita: o CodeRabbit pede mudanças enquanto houver achado ou verificação de pré-merge reprovada e aprova quando tudo está resolvido; a aprovação não faz merge nem substitui o CI, e as conversas que ele abre precisam ser resolvidas como as demais. Ele não revisa sozinho repositórios com menos de 10 estrelas: nesse caso, peça com um comentário `@coderabbitai review`.
 
 O ruleset também exige o branch em dia com a `main` e as conversas do PR resolvidas. Um PR está pronto quando o CI está verde, a mudança não enfraquece a máscara nem as fronteiras da ponte (veja o [caso de segurança](ASSURANCE_CASE.md)), traz testes e documentação e trata de um assunto só.
 

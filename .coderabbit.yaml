@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
-# Revisão de PRs por IA (CodeRabbit). É consultiva: não aprova, não bloqueia merge
-# e não substitui as verificações do CI. As regras do projeto estão no AGENTS.md.
+# Revisão de PRs por IA (CodeRabbit), em modo estrito: pede mudanças enquanto houver
+# achado ou verificação de pré-merge reprovada, e aprova quando tudo está resolvido.
+# Não faz merge nem substitui as verificações do CI. As regras do projeto estão no AGENTS.md.
 
 language: en-US
 
@@ -8,12 +9,15 @@ chat:
   allow_non_org_members: false
 
 reviews:
-  profile: chill
+  profile: assertive
+  auto_approvals:
+    enabled: true
   in_progress_fortune: false
   suggested_reviewers: false
   auto_review:
     # PRs ficam em rascunho até a assinatura: revisar antes evita assinar de novo.
     drafts: true
+    auto_pause_after_reviewed_commits: 0
     ignore_usernames:
       - "dependabot[bot]"
     ignore_title_keywords:
@@ -28,6 +32,30 @@ reviews:
       enabled: false
     resolve_merge_conflict:
       enabled: false
+  # Verificações de pré-merge: até cinco por revisão estão incluídas no plano.
+  pre_merge_checks:
+    title:
+      mode: error
+      requirements: "Conventional Commits (feat, fix, docs, ci, deps ou outro tipo válido), coerente com o diff."
+    description:
+      mode: error
+    docstrings:
+      mode: "off"
+    issue_assessment:
+      mode: "off"
+    custom_checks:
+      - name: "LGPD e segredos"
+        mode: error
+        instructions: >-
+          Reprova se o PR expuser dado sensível sem máscara em resposta ou log, ou incluir token, segredo, URL de conector remoto ou dado real de pessoa, empresa ou ambiente. Não repita o valor encontrado.
+      - name: "Somente leitura no WhatsApp"
+        mode: error
+        instructions: >-
+          Reprova se o PR acrescentar envio, confirmação de leitura ou presença na ponte, ferramenta de envio no MCP, ou acesso de escrita do MCP ao banco. Aprova se não houver mudança desse tipo.
+      - name: "Testes junto do código"
+        mode: error
+        instructions: >-
+          Reprova se o PR mudar comportamento de código-fonte sem teste automatizado correspondente e sem justificativa na descrição. Aprova mudanças só de documentação ou configuração.
   path_instructions:
     - path: "**"
       instructions: |

@@ -66,7 +66,7 @@ func TestBaixarAudio(t *testing.T) {
 
 func TestGravarAudioFalhaEmPastaInexistente(t *testing.T) {
 	destino := filepath.Join(t.TempDir(), "nao-existe", "a.ogg")
-	if err := gravarAudio(destino, []byte("x"), time.Now()); err == nil {
+	if err := gravarArquivo(destino, []byte("x"), time.Now()); err == nil {
 		t.Fatal("gravar numa pasta inexistente deveria falhar")
 	}
 }

@@ -53,6 +53,9 @@ type bridge struct {
 	audiosDias int
 	filaAudios chan pedidoAudio
 	transcr    *transcritor
+	midiasDir  string
+	midiasDias int
+	filaMidias chan pedidoMidia
 	saude      string // <data>/saude, marcado enquanto conectado (HEALTHCHECK)
 }
 
@@ -64,6 +67,7 @@ func main() {
 	eu := flag.String("eu", "Eu", "como rotular as mensagens enviadas por você (ex.: Imobiliaria, Fulano)")
 	grupos := flag.Bool("grupos", false, "também gravar conversas em grupo")
 	audios := flag.Int("audios", 0, "baixar as mensagens de voz dos últimos N dias para <data>/audios, para transcrição (0 = não baixar)")
+	midias := flag.Int("midias", 0, "baixar fotos, documentos e vídeos dos últimos N dias para <data>/midias, para o Claude ver quando pedido (0 = não baixar)")
 	transcricao := flag.String("transcricao", "", "endpoint /v1/audio/transcriptions para transcrever os áudios baixados (exige -audios; chave opcional em WA_TRANSCRICAO_TOKEN)")
 	modelo := flag.String("transcricao-modelo", "whisper-1", "modelo pedido ao serviço de transcrição")
 	telefone := flag.String("telefone", "", "vincular por código: número com DDI e DDD, só dígitos (ex.: 5511900000000)")
@@ -77,7 +81,7 @@ func main() {
 	log := waLog.Stdout("bridge", *logLevel, true)
 	ctx := context.Background()
 	b, device, err := preparar(ctx, opcoes{
-		dados: *dataDir, ignorar: *ignore, eu: *eu, grupos: *grupos, audios: *audios,
+		dados: *dataDir, ignorar: *ignore, eu: *eu, grupos: *grupos, audios: *audios, midias: *midias,
 		transcricao: *transcricao, tokenTranscricao: os.Getenv("WA_TRANSCRICAO_TOKEN"), modelo: *modelo,
 	}, log)
 	if err != nil {
@@ -128,7 +132,7 @@ func main() {
 type opcoes struct {
 	dados, ignorar, eu                    string
 	grupos                                bool
-	audios                                int
+	audios, midias                        int
 	transcricao, tokenTranscricao, modelo string
 }
 
@@ -182,6 +186,11 @@ func preparar(ctx context.Context, o opcoes, log waLog.Logger) (*bridge, *store.
 	if o.audios > 0 {
 		if err := b.iniciarAudios(filepath.Join(o.dados, "audios"), o.audios); err != nil {
 			return nil, nil, fmt.Errorf("criando pasta de áudios: %w", err)
+		}
+	}
+	if o.midias > 0 {
+		if err := b.iniciarMidias(filepath.Join(o.dados, "midias"), o.midias); err != nil {
+			return nil, nil, fmt.Errorf("criando pasta de mídias: %w", err)
 		}
 	}
 	if o.transcricao != "" {

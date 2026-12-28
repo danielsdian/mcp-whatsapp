@@ -34,14 +34,14 @@ BYTES_POR_SEGUNDO = 2000  # mensagem de voz (Opus ~16 kbit/s), para áudios sem 
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
-def _multipart(campos: dict[str, str], nome_arquivo: str, dados: bytes) -> tuple[bytes, str]:
+def _multipart(campos: dict[str, str], nome_arquivo: str, dados: bytes, tipo: str) -> tuple[bytes, str]:
     fronteira = uuid.uuid4().hex
     partes = []
     for nome, valor in campos.items():
         partes.append(f'--{fronteira}\r\nContent-Disposition: form-data; name="{nome}"\r\n\r\n{valor}\r\n'.encode())
     partes.append(
         f'--{fronteira}\r\nContent-Disposition: form-data; name="file"; filename="{nome_arquivo}"\r\n'
-        "Content-Type: audio/ogg\r\n\r\n".encode()
+        f"Content-Type: {tipo}\r\n\r\n".encode()
     )
     partes += [dados, f"\r\n--{fronteira}--\r\n".encode()]
     return b"".join(partes), f"multipart/form-data; boundary={fronteira}"
@@ -59,14 +59,14 @@ def _timeout(segundos_de_audio: int) -> int:
     return max(config.TRANSCRICAO_TIMEOUT, SEGUNDOS_POR_SEGUNDO * segundos_de_audio + 30)
 
 
-def _transcrever(caminho: str, nome: str, duracao: str | None = None) -> str:
+def _transcrever(caminho: str, nome: str, duracao: str | None = None, tipo_arquivo: str = "audio/ogg") -> str:
     with open(caminho, "rb") as f:
         dados = f.read(MAX_BYTES + 1)
     if len(dados) > MAX_BYTES:
         raise ValueError("áudio grande demais")
     timeout = _timeout(_duracao(duracao, len(dados)))
     campos = {"model": config.TRANSCRICAO_MODELO, "language": "pt", "response_format": "json"}
-    corpo, tipo = _multipart(campos, nome, dados)
+    corpo, tipo = _multipart(campos, nome, dados, tipo_arquivo)
     cabecalhos = {"Content-Type": tipo, "Accept": "application/json"}
     if config.TRANSCRICAO_TOKEN:
         cabecalhos["Authorization"] = f"Bearer {config.TRANSCRICAO_TOKEN}"

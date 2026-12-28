@@ -39,7 +39,8 @@ services:
     restart: unless-stopped
     read_only: true
     command: ["-data", "/data", "-nome", "Leitura", "-eu", "Imobiliaria",
-              "-audios", "30", "-transcricao", "http://whisper:8080/v1/audio/transcriptions"]   # opcionais
+              "-audios", "30", "-transcricao", "http://whisper:8080/v1/audio/transcriptions",
+              "-midias", "30"]   # tudo depois de -eu é opcional
     volumes:
       - ./data/whatsapp:/data          # sessão do aparelho + messages.db: faça backup e proteja (dono 65532, chmod 750)
     networks: [default, interna]       # default: internet para o WhatsApp; interna: o whisper
@@ -59,7 +60,8 @@ services:
       WA_EU: Imobiliaria
       WA_MCP_TOKEN: ${WA_MCP_TOKEN}
       WA_MCP_HOST: mcp.exemplo.com.br
-      WA_TRANSCRICAO_URL: http://whisper:8080/v1/audio/transcriptions   # opcional: só para áudio ainda sem texto
+      WA_TRANSCRICAO_URL: http://whisper:8080/v1/audio/transcriptions   # opcional: áudio ainda sem texto e fala de vídeo
+      WA_MIDIAS: /data/midias   # opcional, com -midias na ponte: fotos vão ao Claude sem máscara (veja o README)
     networks: [proxy, interna]
     labels:
       - traefik.enable=true

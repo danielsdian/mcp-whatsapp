@@ -23,6 +23,7 @@ Variáveis de ambiente:
                  opcionais MCP_OAUTH_AUDIENCIA, MCP_OAUTH_JWKS_URL, MCP_OAUTH_ESCOPOS (veja DOCKER.md)
   WA_MCP_TRANSPORT  stdio para o modo local (o mesmo que --stdio)
   WA_AUDIOS      pasta dos áudios baixados pela ponte (padrão: audios/ ao lado do banco)
+  WA_MIDIAS      pasta das fotos, documentos e vídeos da ponte (-midias); sem ela, não há ver_midia
   WA_TRANSCRICAO_URL     endpoint /v1/audio/transcriptions; sem ele, não há transcrição
   WA_TRANSCRICAO_TOKEN   chave Bearer do serviço de transcrição (opcional)
   WA_TRANSCRICAO_MODELO  modelo pedido ao serviço (padrão whisper-1)
@@ -40,6 +41,7 @@ import os
 import ferramentas_audios
 import ferramentas_consulta
 import ferramentas_contatos
+import ferramentas_midias
 import ferramentas_pendencias
 from app import mcp
 from banco import _db
@@ -47,6 +49,7 @@ from config import OAUTH, PORT, STDIO, TOKEN, allowed_hosts
 from ferramentas_audios import transcrever_audios
 from ferramentas_consulta import buscar_mensagens, ler_conversa, listar_conversas, listar_mensagens_recentes
 from ferramentas_contatos import buscar_conversa_por_telefone, listar_contatos
+from ferramentas_midias import ver_midia
 from ferramentas_pendencias import listar_conversas_sem_resposta, preparar_resposta
 from mcp.server.transport_security import TransportSecuritySettings
 
@@ -58,6 +61,7 @@ __all__ = [
     "ferramentas_audios",
     "ferramentas_consulta",
     "ferramentas_contatos",
+    "ferramentas_midias",
     "ferramentas_pendencias",
     "buscar_conversa_por_telefone",
     "buscar_mensagens",
@@ -68,6 +72,7 @@ __all__ = [
     "listar_mensagens_recentes",
     "preparar_resposta",
     "transcrever_audios",
+    "ver_midia",
 ]
 
 if __name__ == "__main__" and STDIO:

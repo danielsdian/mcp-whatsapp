@@ -4,3 +4,5 @@ mcp>=2.4.0,<3
 pyjwt[crypto]>=2.10,<3
 # Fuso horário (America/Sao_Paulo) na imagem slim.
 tzdata
+# Texto e imagens dos PDFs recebidos (ferramentas_midias.py); Python puro.
+pypdf>=6.21,<8

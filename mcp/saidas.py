@@ -47,6 +47,7 @@ class Mensagem(_Modelo):
     autor: str
     tipo: str = Field(description="texto, áudio, imagem, documento etc.")
     texto: str = Field(description="Texto ou transcrição; vazio se não houver.")
+    midia: str | None = Field(None, description="Id para ver_midia, quando há arquivo.")
 
 
 class Opcao(_Modelo):

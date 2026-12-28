@@ -4,12 +4,31 @@
 
 from __future__ import annotations
 
+import os
+import re
 import sqlite3
 from datetime import datetime, timedelta
 
 import config
 import telefone
 from config import DB_PATH, TZ
+
+MIDIAS = ("imagem", "vídeo", "documento")  # tipos cujo arquivo a ponte baixa com -midias
+EXTENSOES_MIDIA = (".jpg", ".png", ".webp", ".pdf", ".docx", ".txt", ".csv", ".mp4", ".3gp")
+_ID_ARQUIVO = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+
+
+def _arquivo_midia(id_: str) -> str | None:
+    """Caminho do arquivo baixado pela ponte para a mensagem, ou None (desligado, id estranho ou sem arquivo)."""
+    if not config.MIDIAS_DIR or not _ID_ARQUIVO.match(id_):
+        return None
+    caminhos = (os.path.join(config.MIDIAS_DIR, id_ + extensao) for extensao in EXTENSOES_MIDIA)
+    return next((c for c in caminhos if os.path.isfile(c)), None)
+
+
+def _com_arquivo(r) -> str:
+    """Id da mensagem quando há arquivo para ver_midia; vazio caso contrário."""
+    return r["id"] if r["kind"] in MIDIAS and _arquivo_midia(r["id"]) else ""
 
 
 def como_like(trecho: str) -> str:
@@ -146,7 +165,9 @@ def _linha(r, com_contato: bool = False) -> str:
         texto, tipo = "", _audio(r)
     else:
         texto = (r["text"] or "").replace("\n", " ⏎ ")
-        tipo = "" if r["kind"] == "texto" else f"[{r['kind']}] "
+        id_ = _com_arquivo(r)
+        rotulo = f"{r['kind']} #{id_}" if id_ else r["kind"]
+        tipo = "" if r["kind"] == "texto" else f"[{rotulo}] "
     prefixo = f"{_limpo(r['chat_name']) or _e164(r['chat_jid'])} | " if com_contato else ""
     return f"[{_fmt_ts(r['timestamp'])}] {prefixo}{_limpo(r['sender'])}: {tipo}{texto}"
 
@@ -158,6 +179,8 @@ def _mensagem(r, com_contato: bool = False) -> dict:
     else:
         texto, tipo = (r["text"] or ""), r["kind"]
     dados = {"data": _fmt_ts(r["timestamp"]), "autor": _limpo(r["sender"]), "tipo": tipo, "texto": texto}
+    if id_ := _com_arquivo(r):
+        dados["midia"] = id_
     if com_contato:
         dados["conversa"] = _limpo(r["chat_name"]) or _e164(r["chat_jid"])
     return dados

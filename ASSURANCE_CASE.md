@@ -9,10 +9,10 @@ Até a versão 0.8.0, o conector fazia parte do monorepo [mcp-superlogica-imobil
 | Ator ou peça | Confiança | O que pode fazer |
 | :---- | :---- | :---- |
 | WhatsApp (servidores) | Externo | Entrega as mensagens à ponte, que se vincula como aparelho conectado |
-| Ponte (`bridge/`, Go) | Confiável, isolada | Só grava mensagens, contatos e (opcionalmente) áudios e transcrições no volume local; sem porta exposta |
+| Ponte (`bridge/`, Go) | Confiável, isolada | Só grava mensagens, contatos e (opcionalmente) áudios, transcrições e mídias no volume local; sem porta exposta |
 | MCP (`mcp/`, Python) | Confiável | Só lê o banco (`mode=ro`, volume `:ro`, sessão escondida) e mascara CPF/CNPJ antes de responder |
 | Serviço de transcrição | Escolhido por quem implanta | Recebe áudios só com `-transcricao` (ponte) ou `WA_TRANSCRICAO_URL` (MCP); de preferência o whisper local, em rede interna sem saída |
-| Claude (cliente MCP) | Externo | Chama as ferramentas; o texto das mensagens é de terceiros e é tratado como dado |
+| Claude (cliente MCP) | Externo | Chama as ferramentas; o texto e os arquivos das mensagens são de terceiros e tratados como dado |
 | Proxy (Traefik) e provedor OAuth | Infraestrutura de quem implanta | TLS, OAuth 2.1 ou segredo no caminho, limite de chamadas |
 
 ## WhatsApp
@@ -27,12 +27,15 @@ O conector é escrito em Go (ponte) e Python (MCP) e não usa o núcleo TypeScri
 | Entradas limitadas | Limites de linhas por ferramenta, no máximo 50 telefones por busca, datas e telefones validados; SQL sempre parametrizado | `test_data_invalida`, `test_busca_por_telefone_limites`, `test_telefone.py` |
 | Conteúdo de terceiros não é instrução | As instruções do servidor dizem ao Claude para tratar as mensagens como dado | Revisão |
 | Áudios só saem para o serviço escolhido | A ponte baixa as mensagens de voz só com `-audios N` e apaga os arquivos mais velhos que N dias; só com `-transcricao URL` ela os envia ao serviço e grava o texto na tabela `transcricoes`, que segue a retenção das mensagens. O MCP envia um áudio ao `WA_TRANSCRICAO_URL` só quando o Claude pede e ainda não há texto, sem guardá-lo. Toda transcrição passa pela máscara | `audios_test.go`, `transcricao_test.go`, `test_audios.py` |
+| Mídias só chegam ao Claude por opção explícita | Exige `-midias N` na ponte e `WA_MIDIAS` no MCP; apaga o que passa de N dias; só formatos conhecidos, até 16 MB, com o id validado antes de virar caminho; visualização única não é guardada; `ver_midia` abre um arquivo por vez e mascara o texto antes de cortar | `midias_test.go`, `test_midias.py` |
 
 **Riscos próprios:**
 
 - **Armazenamento local.** A ponte guarda a sessão do aparelho vinculado (que dá acesso à conta) e as mensagens (até 24 meses com o `backup.sh`). O volume deve ter permissão restrita, backup cifrado ou em local confiável, e o MCP o monta só para leitura, com a pasta da sessão escondida.
 - **Termos de Serviço.** O uso de um aparelho conectado não oficial viola os Termos do WhatsApp e pode levar ao banimento do número.
 - **Transcrição.** O áudio vai para o serviço configurado em `-transcricao` (ponte) ou `WA_TRANSCRICAO_URL` (MCP), e o texto feito pela ponte fica guardado como as mensagens. Prefira um serviço na mesma máquina (whisper.cpp); com um serviço de terceiros (OpenAI, Groq), a voz dos clientes sai do seu ambiente, o que precisa de base legal na LGPD.
+- **Imagens sem máscara.** Com `WA_MIDIAS`, fotos e páginas digitalizadas vão ao Claude como estão: CPF, CNPJ, rostos e outros dados pessoais visíveis não são ocultados. Ligar a opção é uma decisão de quem implanta, que precisa de base legal na LGPD.
+- **Arquivos de terceiros.** O MCP interpreta PDF (`pypdf`) e DOCX enviados por qualquer contato. Há teto de tamanho, de páginas e de XML descomprimido, e um erro vira aviso; um arquivo malicioso ainda pode gastar CPU ou memória do contêiner, por isso limite os recursos dele.
 - **Modo local.** Em stdio, o MCP roda no computador e lê uma cópia local do banco; proteja essa pasta como o volume da VPS.
 - **Exposição.** Prefira OAuth (`MCP_OAUTH_EMISSOR`, `mcp/oauth.py`, testado em `test_oauth.py`): JWT de chave assimétrica do provedor, emissor, audiência e validade conferidos, e só usuários da lista (o e-mail só vale com `email_verified: true`). Sem ele, o segredo do caminho chega ao contêiner; o log do servidor fica em `WARNING` para não gravá-lo, e o log de acesso do proxy deve ser desligado para essa rota. Restrinja a origem aos IPs da Anthropic. O `GET /healthz` (HEALTHCHECK) fica fora do segredo e do OAuth, mas só responde `ok`, sem ler o banco (`test_saude.py`).
 

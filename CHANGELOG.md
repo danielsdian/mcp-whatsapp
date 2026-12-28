@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/danielsdian/mcp-whatsapp/compare/v0.11.0...v0.12.0) (2026-12-28)
+
+
+### Adicionado
+
+* baixar fotos, documentos e vídeos e entregar ao Claude (ver_midia) ([#47](https://github.com/danielsdian/mcp-whatsapp/issues/47)) ([6cb0f69](https://github.com/danielsdian/mcp-whatsapp/commit/6cb0f6987a46c6e8a015b3d998776d853a1bbf3f))
+
 ## [0.11.0](https://github.com/danielsdian/mcp-whatsapp/compare/v0.10.2...v0.11.0) (2026-12-27)
 
 

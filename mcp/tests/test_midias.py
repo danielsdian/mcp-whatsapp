@@ -97,6 +97,9 @@ def midias(server):
     yield server
     with sqlite3.connect(config.DB_PATH) as conn:
         conn.executemany("DELETE FROM messages WHERE id = ?", [(i,) for i in arquivos])
+    for id_, (_, extensao, _) in arquivos.items():
+        if extensao:
+            (pasta / f"{id_}{extensao}").unlink(missing_ok=True)
 
 
 def _ver(server, id_):
@@ -157,7 +160,10 @@ def test_video_devolve_so_a_fala(midias, monkeypatch):
     assert "telhado" in texto and CPF not in texto and tipos == [True]
 
 
-def test_falhas_viram_aviso(midias):
+def test_falhas_viram_aviso(midias, monkeypatch):
+    import config
+
+    monkeypatch.setattr(config, "TRANSCRICAO_URL", "http://127.0.0.1:9/v1/audio/transcriptions")  # porta sem serviço
     assert "Não foi possível ler" in _ver(midias, "QUEBRADO")[0].text
     assert "não baixado" in _ver(midias, "SEMARQUIVO")[0].text
     for id_ in ("m1", "../messages", "nao-existe"):

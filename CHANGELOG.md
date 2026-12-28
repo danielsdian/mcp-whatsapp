@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.0...v0.12.1) (2026-12-28)
+
+
+### Corrigido
+
+* **mcp:** melhorar descrições das ferramentas (TDQS) ([#49](https://github.com/danielsdian/mcp-whatsapp/issues/49)) ([9bafe75](https://github.com/danielsdian/mcp-whatsapp/commit/9bafe757a16764bdf7a8a58d3e627f7b8fe5291e))
+
 ## [0.12.0](https://github.com/danielsdian/mcp-whatsapp/compare/v0.11.0...v0.12.0) (2026-12-28)
 
 

@@ -222,7 +222,7 @@ def listar_mensagens_recentes(
 
     Lê o banco local da ponte, sem chamar o WhatsApp, e mostra o áudio já transcrito quando houver.
     Se as mensagens passarem do limite, ficam as mais recentes e a resposta diz o total; para ver as cortadas,
-    diminua horas, aumente limite ou use ler_conversa.
+    aumente limite ou use ler_conversa.
 
     Para só as conversas que esperam resposta, use listar_conversas_sem_resposta; para um assunto, buscar_mensagens.
     """

@@ -61,10 +61,11 @@ def listar_conversas(
     """Lista conversas, inclusive grupos, da mais recente para a mais antiga: nome, telefone, última mensagem e total.
 
     busca aceita parte do nome ou do número, com ou sem DDI e DDD; ativas_nos_ultimos_dias olha a última mensagem.
+    Lê o banco local da ponte, sem chamar o WhatsApp.
     Não há deslocamento: quando o limite corta, um aviso no fim pede para refinar a busca ou aumentar o limite.
 
-    Para ler uma conversa ou um grupo, use ler_conversa; para achar um texto, buscar_mensagens; só pessoas,
-    listar_contatos.
+    Para ler uma conversa ou um grupo, use ler_conversa; para achar um texto, buscar_mensagens; para listar só
+    pessoas, listar_contatos.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -159,12 +160,15 @@ def buscar_mensagens(
     ate: Ate = None,
     limite: Annotated[int, Field(ge=1, le=500, description="Máximo de mensagens.")] = 50,
 ) -> str:
-    """Busca um texto em todas as conversas, inclusive nos áudios já transcritos, das mensagens mais recentes às antigas.
+    """Busca um trecho de texto em todas as conversas, inclusive nos áudios já transcritos, das mensagens mais recentes
+    às antigas. Cada achado traz data, conversa, autor e texto.
 
-    termo: trecho literal (% e _ valem como texto). contato restringe a conversas com esse nome ou telefone (todas
-    as que baterem); de/ate valem por dias inteiros, em AAAA-MM-DD ou DD/MM/AAAA. Com aviso quando o limite corta.
-    Cada achado traz data, conversa, autor e texto. Não use para ler uma conversa inteira (ler_conversa) nem para
-    achar a conversa de um telefone (buscar_conversa_por_telefone).
+    O termo é literal (% e _ valem como texto) e só ignora maiúsculas em letras sem acento, então os acentos precisam
+    bater. contato restringe às conversas com esse nome ou telefone, e de/ate valem por dias inteiros.
+    Quando o limite corta, um aviso no fim diz que pode haver mais.
+
+    Para ler uma conversa inteira, use ler_conversa; para achar a conversa de um telefone,
+    buscar_conversa_por_telefone.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -213,10 +217,13 @@ def listar_mensagens_recentes(
         int, Field(ge=1, le=MAX_LINHAS, description="Máximo de mensagens somando todas as conversas.")
     ] = 200,
 ) -> str:
-    """Mensagens de todas as conversas nas últimas horas, agrupadas por conversa e em ordem cronológica.
+    """Lista as mensagens de todas as conversas nas últimas horas, agrupadas por conversa e em ordem cronológica, para
+    resumir o período.
 
-    Serve para resumir o período. Lê o banco local da ponte, sem chamar o WhatsApp, e mostra o áudio já
-    transcrito quando houver. Se as mensagens passarem do limite, ficam as mais recentes e a resposta diz o total.
+    Lê o banco local da ponte, sem chamar o WhatsApp, e mostra o áudio já transcrito quando houver.
+    Se as mensagens passarem do limite, ficam as mais recentes e a resposta diz o total; para ver as cortadas,
+    diminua horas, aumente limite ou use ler_conversa.
+
     Para só as conversas que esperam resposta, use listar_conversas_sem_resposta; para um assunto, buscar_mensagens.
     """
     horas = max(1, min(horas, 24 * 31))

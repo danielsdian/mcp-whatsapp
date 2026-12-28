@@ -44,13 +44,15 @@ def listar_conversas_sem_resposta(
     dias: Annotated[int, Field(ge=1, le=90, description="Só conversas cuja última mensagem caiu nessa janela.")] = 7,
     limite: Annotated[int, Field(ge=1, le=200, description="Máximo de conversas.")] = 30,
 ) -> str:
-    """Lista as conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo às mais novas.
+    """Lista as conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo às mais novas, com nome,
+    telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
 
-    dias olha só a data da última mensagem: com dias=7, uma conversa parada há 10 dias só aparece com dias maior.
-    limite conta conversas; se houver mais, ficam as que esperam há mais tempo, sem aviso. Traz nome, telefone,
-    tempo de espera, quantas mensagens sem resposta e a última delas. Para responder, leia com ler_conversa e
-    monte o rascunho com preparar_resposta. Grupos e conversas já respondidas ficam de fora: use
-    listar_mensagens_recentes ou listar_conversas.
+    dias olha só a data da última mensagem: com dias=7, uma conversa parada há 10 dias não aparece.
+    limite conta conversas e, se houver mais, ficam as que esperam há mais tempo, sem aviso.
+    Lê o banco local da ponte, sem chamar o WhatsApp.
+
+    Para responder, leia com ler_conversa e monte o rascunho com preparar_resposta.
+    Grupos e conversas já respondidas ficam de fora; para elas, use listar_mensagens_recentes ou listar_conversas.
     """
     dias = max(1, min(dias, 90))
     limite = max(1, min(limite, 200))

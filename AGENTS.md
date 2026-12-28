@@ -20,7 +20,7 @@ Não leia inteiro (busque o trecho): `CHANGELOG.md`, `ASSURANCE_CASE.md`, `.best
 2. **Máscara LGPD sempre.** Toda resposta passa pela máscara de `mcp/mascara.py`; campo sensível novo ganha teste em `mcp/tests/test_mascara.py` e caso em `test-utils/fixtures-seguranca.json` (os mesmos casos valem para o núcleo TypeScript; mantenha os dois arquivos iguais).
 3. **Sem segredos.** Credenciais só por variáveis de ambiente (`.env.example`). Não leia `.env`; nunca escreva tokens reais. A URL do conector remoto é credencial: nunca a escreva em arquivos, issues, PRs ou logs.
 4. **Repositório público e genérico.** Nenhum domínio, empresa, telefone, conta, caminho pessoal ou ID real; use `mcp.exemplo.com.br`.
-5. **Economia de tokens.** Descrições de ferramenta em uma ou duas frases (o que devolve e quando usar), respostas enxutas por padrão e paginação com padrão pequeno.
+5. **Economia de tokens.** Descrições de ferramenta concisas, sem teto de frases, em que cada frase traz informação útil (o que devolve, quando usar ou não, comportamento), respostas enxutas por padrão e paginação com padrão pequeno.
 6. **Dependências e imagens endurecidas** (conferido por `mcp/tests/test_repositorio.py`): imagem base com tag estável e digest, sem root, com `HEALTHCHECK`; lockfiles com hashes; imagem Python final sem pip/setuptools/wheel/ensurepip; Python na série 3.15 GA.
 
 ## Dados e máscara

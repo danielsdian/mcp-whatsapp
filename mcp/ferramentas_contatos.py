@@ -38,9 +38,11 @@ def buscar_conversa_por_telefone(
 ) -> str:
     """Acha a conversa 1:1 de cada telefone vindo de outro sistema (ex.: o ERP), com ou sem DDI, DDD e nono dígito.
 
-    Até 50 telefones; um item com vários números separados por / ou , vale como vários. Devolve uma linha por
-    telefone, inclusive os inválidos ou sem conversa, com nome, número e última atividade; mensagens acrescenta
-    as últimas de cada conversa. Use quando já tiver os números; para procurar por nome, listar_contatos.
+    Aceita até 50 telefones, e um item com vários números separados por / ou , vale como vários.
+    Devolve uma linha por telefone, inclusive os inválidos ou sem conversa, com nome, número e última atividade.
+    Com mensagens acima de zero, acrescenta as últimas de cada conversa, em ordem cronológica.
+
+    Use quando já tiver os números; para procurar por nome, use listar_contatos.
     """
     mensagens = max(0, min(mensagens, 20))
     entradas = [p for t in telefones for p in telefone.separar(t)]

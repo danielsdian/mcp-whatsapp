@@ -73,7 +73,7 @@ reviews:
         O servidor MCP Python só lê o banco (mode=ro, query_only) e não tem ferramenta de envio.
         As respostas passam pela máscara de mcp/mascara.py, ligada por padrão: aponte o que a
         contorne. Campo sensível novo ganha teste em test_mascara.py e caso em test-utils/fixtures-seguranca.json. Buscas LIKE usam como_like().
-        Módulo novo entra no COPY do mcp/Dockerfile. Descrições de ferramentas são curtas.
+        Módulo novo entra no COPY do mcp/Dockerfile. Descrições de ferramentas são concisas, sem teto de frases.
     - path: ".github/workflows/**"
       instructions: |
         Todo uses: é fixado no SHA completo do commit, com a versão em comentário, salvo exceção

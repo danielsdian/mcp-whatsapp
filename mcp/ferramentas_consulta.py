@@ -115,9 +115,10 @@ def ler_conversa(
     """Lê as mensagens de uma conversa (nome ou telefone) em ordem cronológica, com data, autor e áudios transcritos.
 
     Grupos também são lidos, pelo nome do grupo, e cada mensagem traz quem a escreveu.
-    contato: nome, parte dele ou telefone; se servir para mais de uma conversa, não lê nada e devolve as opções.
-    de/ate valem por dias inteiros; ultimas pega as mais recentes do período. Não há página seguinte: para um
-    trecho antigo, use de/ate. Não use para procurar um assunto em várias conversas: isso é buscar_mensagens.
+    contato: nome, parte dele ou telefone; com 6 dígitos ou mais, é lido como número, mesmo que seja nome de grupo.
+    Se servir para várias conversas e nenhuma tiver esse nome (maiúsculas à parte), não lê nada e devolve as opções.
+    de/ate valem por dias inteiros, e data inválida dá erro; ultimas pega as mais recentes do período. Não há
+    página seguinte: para um trecho antigo, use de/ate. Para um assunto em várias conversas, buscar_mensagens.
     """
     ultimas = max(1, min(ultimas, MAX_LINHAS))
     with _db() as conn:
@@ -221,8 +222,9 @@ def listar_mensagens_recentes(
     resumir o período.
 
     Lê o banco local da ponte, sem chamar o WhatsApp, e mostra o áudio já transcrito quando houver.
-    Se as mensagens passarem do limite, ficam as mais recentes e a resposta diz o total; para ver as cortadas,
-    aumente limite ou use ler_conversa.
+    O limite vale para o total, não por conversa: uma conversa movimentada pode tirar as outras. Ficam as mais
+    recentes e a resposta diz o total; para ver as cortadas, aumente limite ou use ler_conversa. Não aceita datas:
+    para um dia específico de uma conversa, use ler_conversa com de/ate.
 
     Para só as conversas que esperam resposta, use listar_conversas_sem_resposta; para um assunto, buscar_mensagens.
     """

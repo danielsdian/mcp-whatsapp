@@ -114,6 +114,7 @@ def ler_conversa(
 ) -> str:
     """Lê as mensagens de uma conversa ou de um grupo em ordem cronológica, com data, autor e áudios transcritos.
 
+    Grupos são lidos pelo nome do grupo, e cada mensagem traz quem a escreveu.
     contato: nome, parte dele ou telefone; com 6 dígitos ou mais, é lido como número, mesmo que seja nome de grupo.
     Se servir para várias conversas e nenhuma tiver esse nome (maiúsculas à parte), não lê nada e devolve as opções.
     de/ate valem por dias inteiros, e data inválida dá erro; ultimas pega as mais recentes do período. Não há

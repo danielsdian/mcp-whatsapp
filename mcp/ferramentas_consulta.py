@@ -116,7 +116,7 @@ def ler_conversa(
 
     Grupos também são lidos, pelo nome do grupo, e cada mensagem traz quem a escreveu.
     contato: nome, parte dele ou telefone; com 6 dígitos ou mais, é lido como número, mesmo que seja nome de grupo.
-    Se servir para várias conversas e nenhuma tiver exatamente esse nome, não lê nada e devolve as opções.
+    Se servir para várias conversas e nenhuma tiver esse nome (maiúsculas à parte), não lê nada e devolve as opções.
     de/ate valem por dias inteiros, e data inválida dá erro; ultimas pega as mais recentes do período. Não há
     página seguinte: para um trecho antigo, use de/ate. Para um assunto em várias conversas, buscar_mensagens.
     """

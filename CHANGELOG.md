@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.1...v0.12.2) (2026-12-29)
+
+
+### Corrigido
+
+* **mcp:** detalhar parâmetros nas descrições (TDQS) ([#53](https://github.com/danielsdian/mcp-whatsapp/issues/53)) ([5a0ca95](https://github.com/danielsdian/mcp-whatsapp/commit/5a0ca95d987b09e9cb3f62d258a0fc5f03830661))
+
 ## [0.12.1](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.0...v0.12.1) (2026-12-28)
 
 

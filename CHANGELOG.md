@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.12.5](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.4...v0.12.5) (2026-12-29)
+
+
+### Corrigido
+
+* **mcp:** descrições em frases inteiras e parágrafos curtos (TDQS) ([#59](https://github.com/danielsdian/mcp-whatsapp/issues/59)) ([aff6b58](https://github.com/danielsdian/mcp-whatsapp/commit/aff6b58d283a8aa3c16400005f47ace8132111fb))
+* **mcp:** descrições em parágrafos curtos e sem começar por nome de parâmetro (TDQS) ([aff6b58](https://github.com/danielsdian/mcp-whatsapp/commit/aff6b58d283a8aa3c16400005f47ace8132111fb))
+
+
+### Dependências
+
+* bump mcp from 2.4.0 to 2.4.1 in /mcp ([#62](https://github.com/danielsdian/mcp-whatsapp/issues/62)) ([f93eb8a](https://github.com/danielsdian/mcp-whatsapp/commit/f93eb8ad20754e24029e07420c50cd0c6405cc4a))
+* bump python from `614f360` to `0f67aa5` in /mcp ([#60](https://github.com/danielsdian/mcp-whatsapp/issues/60)) ([50e01ad](https://github.com/danielsdian/mcp-whatsapp/commit/50e01adfc4dc19a3f40c14722ebe7235f81ade99))
+
 ## [0.12.4](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.3...v0.12.4) (2026-12-29)
 
 

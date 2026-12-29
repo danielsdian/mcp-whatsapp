@@ -127,6 +127,36 @@ def _brasil(nacional: str) -> list[str]:
     return []
 
 
+def _formas_internacionais(digitos: str) -> list[str]:
+    """Formas de um número escrito com o DDI ('+' ou '00')."""
+    if digitos.startswith(DDI_BRASIL):
+        return _brasil(digitos[2:]) if len(digitos) in (12, 13) else []
+    return [digitos] if 8 <= len(digitos) <= 15 else []  # outro país: usa como veio
+
+
+def _sem_discagem(digitos: str) -> str:
+    """Tira o zero de discagem (0 11 ...) e o código de operadora (0 15 11 ...)."""
+    if not digitos.startswith("0"):
+        return digitos
+    digitos = digitos[1:]
+    if len(digitos) in (12, 13) and not digitos.startswith(DDI_BRASIL):
+        return digitos[2:]
+    return digitos
+
+
+def _formas_nacionais(digitos: str) -> list[str]:
+    """Formas de um número escrito sem '+' nem '00', assumindo o Brasil."""
+    if len(digitos) in (10, 11):
+        return _brasil(digitos)
+    if len(digitos) in (12, 13) and digitos.startswith(DDI_BRASIL):
+        return _brasil(digitos[2:])
+    return []
+
+
+def _telefone(entrada: str, formas: list[str]) -> Telefone | None:
+    return Telefone(entrada, "+" + formas[0], tuple(formas)) if formas else None
+
+
 def interpretar(entrada: str) -> Telefone | None:
     """Interpreta um telefone em qualquer formato comum. Devolve None se não parecer telefone.
 
@@ -136,36 +166,19 @@ def interpretar(entrada: str) -> Telefone | None:
     digitos = _digitos(texto)
     if not digitos:
         return None
-    internacional = texto.startswith("+")
-    if not internacional and digitos.startswith("00"):
-        internacional, digitos = True, digitos[2:]
-    if internacional:
-        if digitos.startswith(DDI_BRASIL) and len(digitos) in (12, 13):
-            formas = _brasil(digitos[2:])
-        elif not digitos.startswith(DDI_BRASIL) and 8 <= len(digitos) <= 15:
-            formas = [digitos]  # outro país: usa como veio
-        else:
-            formas = []
-        return Telefone(entrada, "+" + formas[0], tuple(formas)) if formas else None
+    if texto.startswith("+"):
+        return _telefone(entrada, _formas_internacionais(digitos))
+    if digitos.startswith("00"):
+        return _telefone(entrada, _formas_internacionais(digitos[2:]))
     if _NAO_GEOGRAFICO.match(digitos):
         return None  # 0800 e afins não são DDD 80 nem têm conta no WhatsApp
-    # Zero de discagem (0 11 ...) e código de operadora (0 15 11 ...).
-    if digitos.startswith("0"):
-        digitos = digitos[1:]
-        if len(digitos) in (12, 13) and not digitos.startswith(DDI_BRASIL):
-            digitos = digitos[2:]
-    if len(digitos) in (8, 9):
-        # Sem DDD: não dá para montar o E.164; a busca usa os 8 dígitos finais.
-        if len(digitos) == 9 and digitos[0] != "9":
-            return None
-        return Telefone(entrada, None, (), sufixo=digitos[-8:])
-    if len(digitos) in (10, 11):
-        formas = _brasil(digitos)
-    elif len(digitos) in (12, 13) and digitos.startswith(DDI_BRASIL):
-        formas = _brasil(digitos[2:])
-    else:
-        formas = []
-    return Telefone(entrada, "+" + formas[0], tuple(formas)) if formas else None
+    digitos = _sem_discagem(digitos)
+    if len(digitos) not in (8, 9):
+        return _telefone(entrada, _formas_nacionais(digitos))
+    # Sem DDD: não dá para montar o E.164; a busca usa os 8 dígitos finais.
+    if len(digitos) == 9 and digitos[0] != "9":
+        return None
+    return Telefone(entrada, None, (), sufixo=digitos[-8:])
 
 
 def separar(texto: str) -> list[str]:

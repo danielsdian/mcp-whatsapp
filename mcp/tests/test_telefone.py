@@ -41,12 +41,13 @@ def test_sem_ddd_usa_sufixo():
     assert tel.e164 is None and tel.sufixo == "00000001"
 
 
-def test_outro_pais_respeita_ddi():
-    tel = telefone.interpretar("+1 202 555 0100")
+@pytest.mark.parametrize("entrada", ["+1 202 555 0100", "00 1 202 555 0100"])
+def test_outro_pais_respeita_ddi(entrada):
+    tel = telefone.interpretar(entrada)
     assert tel.e164 == "+12025550100" and tel.variantes == ("12025550100",)
 
 
-@pytest.mark.parametrize("entrada", ["", "abc", "123", "(10) 90000-0001", "+55 11 123", "12345678901234567"])
+@pytest.mark.parametrize("entrada", ["", "abc", "123", "(10) 90000-0001", "+55 11 123", "12345678901234567", "800000001", "0800 000 0000"])
 def test_invalidos(entrada):
     assert telefone.interpretar(entrada) is None
 

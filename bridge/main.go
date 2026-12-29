@@ -144,31 +144,13 @@ func preparar(ctx context.Context, o opcoes, log waLog.Logger) (*bridge, *store.
 	if err := os.MkdirAll(o.dados, 0o750); err != nil {
 		return nil, nil, fmt.Errorf("criando pasta: %w", err)
 	}
-
-	// Banco da sessão (chaves de criptografia do aparelho vinculado), numa pasta
-	// só do dono (0700): o servidor MCP não consegue lê-la. Nunca copie este arquivo.
-	sessionDir := filepath.Join(o.dados, "session")
-	if err := os.MkdirAll(sessionDir, 0o700); err != nil {
-		return nil, nil, fmt.Errorf("criando pasta da sessão: %w", err)
-	}
-	sessionDSN := "file:" + filepath.Join(sessionDir, "session.db") + "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
-	container, err := sqlstore.New(ctx, "sqlite", sessionDSN, waLog.Stdout("store", "WARN", true))
+	device, err := abrirSessao(ctx, o.dados)
 	if err != nil {
-		return nil, nil, fmt.Errorf("abrindo banco da sessão: %w", err)
+		return nil, nil, err
 	}
-	device, err := container.GetFirstDevice(ctx)
+	db, err := abrirMensagens(o.dados)
 	if err != nil {
-		return nil, nil, fmt.Errorf("lendo aparelho: %w", err)
-	}
-
-	// Banco das mensagens, lido pelo servidor MCP.
-	msgDSN := "file:" + filepath.Join(o.dados, "messages.db") + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
-	db, err := sql.Open("sqlite", msgDSN)
-	if err != nil {
-		return nil, nil, fmt.Errorf("abrindo banco de mensagens: %w", err)
-	}
-	if _, err := db.Exec(schema); err != nil {
-		return nil, nil, fmt.Errorf("criando tabelas: %w", err)
+		return nil, nil, err
 	}
 
 	b := &bridge{db: db, log: log, ignored: map[string]bool{}, grupos: o.grupos, eu: o.eu, nomesGrupo: map[string]string{},
@@ -177,28 +159,72 @@ func preparar(ctx context.Context, o opcoes, log waLog.Logger) (*bridge, *store.
 	if err := os.Remove(b.saude); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, nil, fmt.Errorf("limpando %s: %w", arquivoSaude, err)
 	}
-	for _, n := range strings.Split(o.ignorar, ",") {
+	b.ignorar(o.ignorar)
+	if err := b.iniciarOpcionais(o); err != nil {
+		return nil, nil, err
+	}
+	return b, device, nil
+}
+
+// abrirSessao abre o banco da sessão (chaves de criptografia do aparelho vinculado), numa pasta
+// só do dono (0700): o servidor MCP não consegue lê-la. Nunca copie este arquivo.
+func abrirSessao(ctx context.Context, dados string) (*store.Device, error) {
+	sessionDir := filepath.Join(dados, "session")
+	if err := os.MkdirAll(sessionDir, 0o700); err != nil {
+		return nil, fmt.Errorf("criando pasta da sessão: %w", err)
+	}
+	sessionDSN := "file:" + filepath.Join(sessionDir, "session.db") + "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+	container, err := sqlstore.New(ctx, "sqlite", sessionDSN, waLog.Stdout("store", "WARN", true))
+	if err != nil {
+		return nil, fmt.Errorf("abrindo banco da sessão: %w", err)
+	}
+	device, err := container.GetFirstDevice(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("lendo aparelho: %w", err)
+	}
+	return device, nil
+}
+
+// abrirMensagens abre o banco das mensagens, lido pelo servidor MCP, e cria as tabelas.
+func abrirMensagens(dados string) (*sql.DB, error) {
+	msgDSN := "file:" + filepath.Join(dados, "messages.db") + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)"
+	db, err := sql.Open("sqlite", msgDSN)
+	if err != nil {
+		return nil, fmt.Errorf("abrindo banco de mensagens: %w", err)
+	}
+	if _, err := db.Exec(schema); err != nil {
+		return nil, fmt.Errorf("criando tabelas: %w", err)
+	}
+	return db, nil
+}
+
+// ignorar registra os números de -ignorar (separados por vírgula).
+func (b *bridge) ignorar(lista string) {
+	for _, n := range strings.Split(lista, ",") {
 		if n = strings.TrimSpace(n); n != "" {
 			b.ignored[n] = true
 		}
 	}
+}
 
+// iniciarOpcionais liga o download de áudios e mídias e a transcrição, quando pedidos.
+func (b *bridge) iniciarOpcionais(o opcoes) error {
 	if o.audios > 0 {
 		if err := b.iniciarAudios(filepath.Join(o.dados, "audios"), o.audios); err != nil {
-			return nil, nil, fmt.Errorf("criando pasta de áudios: %w", err)
+			return fmt.Errorf("criando pasta de áudios: %w", err)
 		}
 	}
 	if o.midias > 0 {
 		if err := b.iniciarMidias(filepath.Join(o.dados, "midias"), o.midias); err != nil {
-			return nil, nil, fmt.Errorf("criando pasta de mídias: %w", err)
+			return fmt.Errorf("criando pasta de mídias: %w", err)
 		}
 	}
 	if o.transcricao != "" {
 		if err := b.iniciarTranscricao(o.transcricao, o.tokenTranscricao, o.modelo); err != nil {
-			return nil, nil, fmt.Errorf("transcrição: %w", err)
+			return fmt.Errorf("transcrição: %w", err)
 		}
 	}
-	return b, device, nil
+	return nil
 }
 
 // novoCliente cria o cliente do WhatsApp para a ponte, já com o tratador de eventos.

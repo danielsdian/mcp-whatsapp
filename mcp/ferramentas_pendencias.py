@@ -47,8 +47,10 @@ def listar_conversas_sem_resposta(
     """Lista as conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo às mais novas, com nome,
     telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
 
-    O parâmetro dias olha só a data da última mensagem: com dias=7, uma conversa parada há 10 dias não aparece. O limite
-    conta conversas. Se houver mais, ficam as que esperam há mais tempo, sem aviso; para ver as outras, aumente limite.
+    O parâmetro dias olha só a data da última mensagem: com dias=7, uma conversa parada há 10 dias não aparece.
+
+    O limite conta conversas. Se houver mais, ficam as que esperam há mais tempo, sem aviso; para ver as outras, aumente
+    limite.
 
     Lê o banco local da ponte, sem chamar o WhatsApp.
 
@@ -116,15 +118,16 @@ def preparar_resposta(
 ) -> str:
     """Monta um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
 
-    Em contato, informe o nome, parte dele ou o telefone (6 dígitos ou mais) de uma conversa 1:1. Se servir para mais de
-    uma, o nome exato desempata; sem ele, volta a lista de opções em vez do link.
+    Em contato, informe o nome, parte dele ou o telefone (6 dígitos ou mais). Se servir para mais de uma conversa, o nome
+    exato desempata; sem ele, volta a lista de opções em vez do link.
 
     O texto vai inteiro e codificado no link, com as quebras de linha. Se tiver CPF ou CNPJ, nada é montado.
 
     Junto do link vêm as 5 últimas mensagens, para conferir. Entregue o link e nunca diga que a mensagem foi enviada:
     nenhuma ferramenta deste servidor envia mensagens, quem envia é o usuário.
 
-    Não serve para grupos, porque o link wa.me só abre conversa 1:1.
+    Não serve para grupos, porque o link wa.me só abre conversa 1:1. Para ler a conversa antes de redigir, use
+    ler_conversa.
     """
     texto = texto.strip()
     if not texto:

@@ -120,7 +120,7 @@ def ler_conversa(
     número, mesmo que seja nome de grupo. Se o texto servir para várias conversas e nenhuma tiver exatamente esse nome
     (maiúsculas à parte), nada é lido e voltam as opções.
 
-    Os grupos são lidos pelo nome do grupo, e cada mensagem traz quem a escreveu.
+    Os grupos são lidos pelo nome do grupo. A leitura vem do banco local da ponte e não marca a conversa como lida.
 
     O período (de e ate) vale por dias inteiros, e data inválida dá erro. Dentro dele, ultimas pega as mensagens mais
     recentes. Não há página seguinte: para um trecho antigo, use de/ate.

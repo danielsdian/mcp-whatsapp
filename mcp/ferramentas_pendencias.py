@@ -48,7 +48,8 @@ def listar_conversas_sem_resposta(
     telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
 
     dias olha só a data da última mensagem: com dias=7, uma conversa parada há 10 dias não aparece.
-    limite conta conversas e, se houver mais, ficam as que esperam há mais tempo, sem aviso.
+    limite conta conversas e, se houver mais, ficam as que esperam há mais tempo, sem aviso: para ver as outras,
+    aumente limite.
     Lê o banco local da ponte, sem chamar o WhatsApp.
 
     Para responder, leia com ler_conversa e monte o rascunho com preparar_resposta.

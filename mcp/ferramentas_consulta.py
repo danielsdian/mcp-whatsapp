@@ -64,8 +64,8 @@ def listar_conversas(
     Lê o banco local da ponte, sem chamar o WhatsApp.
     Não há deslocamento: quando o limite corta, um aviso no fim pede para refinar a busca ou aumentar o limite.
 
-    Para ler uma conversa ou um grupo, use ler_conversa; para achar um texto, buscar_mensagens; para listar só
-    pessoas, listar_contatos.
+    Use para ver o que está ativo ou achar o nome de uma conversa. Para lê-la, use ler_conversa; para achar um
+    texto, buscar_mensagens; para listar só pessoas, listar_contatos.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -112,9 +112,9 @@ def ler_conversa(
     ate: Ate = None,
     ultimas: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Quantas das mensagens mais recentes.")] = 100,
 ) -> str:
-    """Lê as mensagens de uma conversa (nome ou telefone) em ordem cronológica, com data, autor e áudios transcritos.
+    """Lê as mensagens de uma conversa ou de um grupo em ordem cronológica, com data, autor e áudios transcritos.
 
-    Grupos também são lidos, pelo nome do grupo, e cada mensagem traz quem a escreveu.
+    Grupos são lidos pelo nome do grupo, e cada mensagem traz quem a escreveu.
     contato: nome, parte dele ou telefone; com 6 dígitos ou mais, é lido como número, mesmo que seja nome de grupo.
     Se servir para várias conversas e nenhuma tiver esse nome (maiúsculas à parte), não lê nada e devolve as opções.
     de/ate valem por dias inteiros, e data inválida dá erro; ultimas pega as mais recentes do período. Não há

@@ -2,4 +2,4 @@
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
 """Versão do conector, anunciada no handshake MCP (serverInfo.version). Quem atualiza é o release-please."""
 
-VERSAO = "0.12.3"  # x-release-please-version
+VERSAO = "0.12.4"  # x-release-please-version

@@ -47,13 +47,13 @@ def listar_conversas_sem_resposta(
     """Lista as conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo às mais novas, com nome,
     telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
 
-    dias olha só a data da última mensagem: com dias=7, uma conversa parada há 10 dias não aparece.
-    limite conta conversas e, se houver mais, ficam as que esperam há mais tempo, sem aviso: para ver as outras,
-    aumente limite.
+    O parâmetro dias olha só a data da última mensagem: com dias=7, uma conversa parada há 10 dias não aparece. O limite
+    conta conversas. Se houver mais, ficam as que esperam há mais tempo, sem aviso; para ver as outras, aumente limite.
+
     Lê o banco local da ponte, sem chamar o WhatsApp.
 
-    Para responder, leia com ler_conversa e monte o rascunho com preparar_resposta.
-    Grupos e conversas já respondidas ficam de fora; para elas, use listar_mensagens_recentes ou listar_conversas.
+    Para responder, leia com ler_conversa e monte o rascunho com preparar_resposta. Grupos e conversas já respondidas
+    ficam de fora; para elas, use listar_mensagens_recentes ou listar_conversas.
     """
     dias = max(1, min(dias, 90))
     limite = max(1, min(limite, 200))
@@ -116,11 +116,15 @@ def preparar_resposta(
 ) -> str:
     """Monta um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
 
-    contato aceita nome, parte dele ou telefone (6 dígitos ou mais) de uma conversa 1:1; se servir para mais de
-    uma, o nome exato desempata, e sem ele volta a lista de opções em vez do link. texto vai inteiro e codificado
-    no link, com as quebras de linha; com CPF ou CNPJ, nada é montado. Junto do link vêm as 5 últimas mensagens,
-    para conferir. Entregue o link e nunca diga que a mensagem foi enviada: nenhuma ferramenta deste servidor
-    envia mensagens, quem envia é o usuário. Não serve para grupos, porque o link wa.me só abre conversa 1:1.
+    Em contato, informe o nome, parte dele ou o telefone (6 dígitos ou mais) de uma conversa 1:1. Se servir para mais de
+    uma, o nome exato desempata; sem ele, volta a lista de opções em vez do link.
+
+    O texto vai inteiro e codificado no link, com as quebras de linha. Se tiver CPF ou CNPJ, nada é montado.
+
+    Junto do link vêm as 5 últimas mensagens, para conferir. Entregue o link e nunca diga que a mensagem foi enviada:
+    nenhuma ferramenta deste servidor envia mensagens, quem envia é o usuário.
+
+    Não serve para grupos, porque o link wa.me só abre conversa 1:1.
     """
     texto = texto.strip()
     if not texto:

@@ -68,6 +68,16 @@ class Resposta(str):
         return obj
 
 
+def _descricao(func) -> str:
+    """Descrição servida ao cliente: a docstring com cada parágrafo numa linha só.
+
+    A docstring é quebrada em 120 colunas no código; servida assim, a quebra cai no meio das frases.
+    Linha em branco continua separando os parágrafos.
+    """
+    paragrafos = (inspect.getdoc(func) or "").split("\n\n")
+    return "\n\n".join(" ".join(p.split("\n")) for p in paragrafos)
+
+
 def ferramenta(titulo: str, saida: type[BaseModel], anotacoes: ToolAnnotations = SO_LEITURA):
     """Registra uma ferramenta com título, outputSchema (`saida`) e structuredContent.
 
@@ -86,7 +96,7 @@ def ferramenta(titulo: str, saida: type[BaseModel], anotacoes: ToolAnnotations =
 
         assinatura = inspect.signature(func, eval_str=True)
         chamada.__signature__ = assinatura.replace(return_annotation=Annotated[CallToolResult, saida])
-        mcp.tool(title=titulo, annotations=anotacoes)(chamada)
+        mcp.tool(title=titulo, description=_descricao(func), annotations=anotacoes)(chamada)
         return func
 
     return registrar
@@ -112,7 +122,7 @@ def ferramenta_com_imagens(titulo: str, anotacoes: ToolAnnotations = SO_LEITURA)
 
         assinatura = inspect.signature(func, eval_str=True)
         chamada.__signature__ = assinatura.replace(return_annotation=CallToolResult)
-        mcp.tool(title=titulo, annotations=anotacoes, structured_output=False)(chamada)
+        mcp.tool(title=titulo, description=_descricao(func), annotations=anotacoes, structured_output=False)(chamada)
         return func
 
     return registrar

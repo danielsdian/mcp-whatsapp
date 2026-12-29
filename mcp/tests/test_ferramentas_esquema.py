@@ -50,6 +50,14 @@ def test_structured_content_bate_com_o_texto(server, nome, args, campo):
     assert r.structured_content and r.structured_content.get(campo), r.structured_content
 
 
+def test_descricao_sem_quebra_no_meio_das_frases(server):
+    for nome, f in _ferramentas(server).items():
+        paragrafos = f.description.split("\n\n")
+        assert all(p and "\n" not in p and p == p.strip() for p in paragrafos), f"{nome}: linha quebrada"
+        # Só as quebras mudam: o texto é o mesmo da docstring.
+        assert f.description.split() == getattr(server, nome).__doc__.split(), nome
+
+
 def test_sem_resultado_vira_aviso(server):
     r = _chamar(server, "buscar_mensagens", {"termo": "nada-disso-existe"})
     assert r.structured_content == {"aviso": r.content[0].text}

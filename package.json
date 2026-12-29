@@ -17,7 +17,7 @@
     "test": "vitest run scripts/test"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@mcp-imobiliarias/core": "npm:@danielsdian/mcp-core@0.9.0",
     "@modelcontextprotocol/client": "^2.5.0",
     "mcp-tdqs": "0.2.0",

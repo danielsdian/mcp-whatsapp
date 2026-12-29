@@ -274,6 +274,54 @@ const texto = (v) =>
     .replace(/\s+/g, " ")
     .trim();
 
+function linhasServidor(servidor) {
+  const linhas = [];
+  if (servidor.coherenceSummary) linhas.push(`- **Coerência:** ${texto(servidor.coherenceSummary)}`);
+  for (const risco of servidor.shadowingRisks ?? []) {
+    linhas.push(`- **Sombreamento:** \`${risco.tool}\` x \`${risco.cheaperSibling}\`: ${texto(risco.justification)}`);
+  }
+  return linhas;
+}
+
+function achadosPorFerramenta(findings) {
+  const achados = new Map();
+  for (const f of findings) {
+    if (!f.tool) continue;
+    achados.set(f.tool, [...(achados.get(f.tool) ?? []), `${f.severity} ${f.rule}`]);
+  }
+  return achados;
+}
+
+function linhasFerramenta(t, achados) {
+  const notas = Object.entries(t.scores ?? {})
+    .map(([d, n]) => `${d.split("_")[0]} ${n}`)
+    .join(", ");
+  const linhas = ["", `#### \`${t.name}\` ${t.tier} ${Number(t.tdqs).toFixed(1)}`, "", `- **Notas:** ${notas}`];
+  const flags = [...(t.flags ?? []), ...(t.serverFlags ?? [])];
+  if (flags.length > 0) linhas.push(`- **Sinais:** ${flags.join(", ")}`);
+  if (achados) linhas.push(`- **Lint:** ${achados.join(", ")}`);
+  for (const [dimensao, j] of Object.entries(t.justifications ?? {})) {
+    if (typeof j?.score === "number" && j.score < 4)
+      linhas.push(`- **${dimensao} (${j.score}):** ${texto(j.justification)}`);
+  }
+  return linhas;
+}
+
+function linhasConector(r, piores) {
+  const { conector, modo } = r.metadados;
+  const achados = achadosPorFerramenta(r.lint?.findings ?? []);
+  const ordenadas = [...(r.score.tools ?? [])]
+    .sort((a, b) => a.tdqs - b.tdqs || a.name.localeCompare(b.name))
+    .slice(0, piores);
+  return [
+    `### ${conector} (${modo})`,
+    "",
+    ...linhasServidor(r.score.serverScore ?? {}),
+    ...ordenadas.flatMap((t) => linhasFerramenta(t, achados.get(t.name))),
+    "",
+  ];
+}
+
 /**
  * Detalhes para quem vai melhorar as definições: as `piores` ferramentas de cada conector com as
  * notas por dimensão, as justificativas das dimensões abaixo de 4 e os achados do lint, mais a
@@ -282,36 +330,7 @@ const texto = (v) =>
 export function gerarDetalhesMarkdown(resultados, { piores = 5 } = {}) {
   const linhas = ["## Detalhes para revisão", ""];
   for (const r of resultados) {
-    const { conector, modo } = r.metadados;
-    if (!r.score) continue;
-    const servidor = r.score.serverScore ?? {};
-    linhas.push(`### ${conector} (${modo})`, "");
-    if (servidor.coherenceSummary) linhas.push(`- **Coerência:** ${texto(servidor.coherenceSummary)}`);
-    for (const risco of servidor.shadowingRisks ?? []) {
-      linhas.push(`- **Sombreamento:** \`${risco.tool}\` x \`${risco.cheaperSibling}\`: ${texto(risco.justification)}`);
-    }
-    const achados = new Map();
-    for (const f of r.lint?.findings ?? []) {
-      if (!f.tool) continue;
-      achados.set(f.tool, [...(achados.get(f.tool) ?? []), `${f.severity} ${f.rule}`]);
-    }
-    const ordenadas = [...(r.score.tools ?? [])]
-      .sort((a, b) => a.tdqs - b.tdqs || a.name.localeCompare(b.name))
-      .slice(0, piores);
-    for (const t of ordenadas) {
-      const notas = Object.entries(t.scores ?? {})
-        .map(([d, n]) => `${d.split("_")[0]} ${n}`)
-        .join(", ");
-      linhas.push("", `#### \`${t.name}\` ${t.tier} ${Number(t.tdqs).toFixed(1)}`, "", `- **Notas:** ${notas}`);
-      const flags = [...(t.flags ?? []), ...(t.serverFlags ?? [])];
-      if (flags.length > 0) linhas.push(`- **Sinais:** ${flags.join(", ")}`);
-      if (achados.has(t.name)) linhas.push(`- **Lint:** ${achados.get(t.name).join(", ")}`);
-      for (const [dimensao, j] of Object.entries(t.justifications ?? {})) {
-        if (typeof j?.score === "number" && j.score < 4)
-          linhas.push(`- **${dimensao} (${j.score}):** ${texto(j.justification)}`);
-      }
-    }
-    linhas.push("");
+    if (r.score) linhas.push(...linhasConector(r, piores));
   }
   return `${linhas.join("\n").replace(/\n{3,}/g, "\n\n")}\n`;
 }

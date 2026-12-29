@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.6](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.5...v0.12.6) (2026-12-29)
+
+
+### Corrigido
+
+* **mcp:** ajustar três descrições apontadas pelo TDQS do Glama ([#64](https://github.com/danielsdian/mcp-whatsapp/issues/64)) ([4778e73](https://github.com/danielsdian/mcp-whatsapp/commit/4778e73081eb69a06bed5b90fc78c69a69912bd1))
+
 ## [0.12.5](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.4...v0.12.5) (2026-12-29)
 
 

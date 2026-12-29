@@ -60,12 +60,14 @@ def listar_conversas(
 ) -> str:
     """Lista conversas, inclusive grupos, da mais recente para a mais antiga: nome, telefone, última mensagem e total.
 
-    busca aceita parte do nome ou do número, com ou sem DDI e DDD; ativas_nos_ultimos_dias olha a última mensagem.
-    Lê o banco local da ponte, sem chamar o WhatsApp.
-    Não há deslocamento: quando o limite corta, um aviso no fim pede para refinar a busca ou aumentar o limite.
+    A busca aceita parte do nome ou do número, com ou sem DDI e DDD. O filtro ativas_nos_ultimos_dias olha a data da
+    última mensagem.
 
-    Use para ver o que está ativo ou achar o nome de uma conversa. Para lê-la, use ler_conversa; para achar um
-    texto, buscar_mensagens; para listar só pessoas, listar_contatos.
+    Lê o banco local da ponte, sem chamar o WhatsApp. Não há deslocamento: quando o limite corta, um aviso no fim pede
+    para refinar a busca ou aumentar o limite.
+
+    Use para ver o que está ativo ou achar o nome de uma conversa. Para lê-la, use ler_conversa; para achar um texto,
+    buscar_mensagens; para listar só pessoas, listar_contatos.
     """
     limite = max(1, min(limite, 500))
     sql = (
@@ -114,11 +116,16 @@ def ler_conversa(
 ) -> str:
     """Lê as mensagens de uma conversa ou de um grupo em ordem cronológica, com data, autor e áudios transcritos.
 
-    Grupos são lidos pelo nome do grupo, e cada mensagem traz quem a escreveu.
-    contato: nome, parte dele ou telefone; com 6 dígitos ou mais, é lido como número, mesmo que seja nome de grupo.
-    Se servir para várias conversas e nenhuma tiver esse nome (maiúsculas à parte), não lê nada e devolve as opções.
-    de/ate valem por dias inteiros, e data inválida dá erro; ultimas pega as mais recentes do período. Não há
-    página seguinte: para um trecho antigo, use de/ate. Para um assunto em várias conversas, buscar_mensagens.
+    Informe em contato o nome da conversa, uma parte dele ou o telefone. Um texto com 6 dígitos ou mais é lido como
+    número, mesmo que seja nome de grupo. Se o texto servir para várias conversas e nenhuma tiver exatamente esse nome
+    (maiúsculas à parte), nada é lido e voltam as opções.
+
+    Os grupos são lidos pelo nome do grupo, e cada mensagem traz quem a escreveu.
+
+    O período (de e ate) vale por dias inteiros, e data inválida dá erro. Dentro dele, ultimas pega as mensagens mais
+    recentes. Não há página seguinte: para um trecho antigo, use de/ate.
+
+    Para um assunto em várias conversas, use buscar_mensagens.
     """
     ultimas = max(1, min(ultimas, MAX_LINHAS))
     with _db() as conn:
@@ -222,9 +229,11 @@ def listar_mensagens_recentes(
     resumir o período.
 
     Lê o banco local da ponte, sem chamar o WhatsApp, e mostra o áudio já transcrito quando houver.
-    O limite vale para o total, não por conversa: uma conversa movimentada pode tirar as outras. Ficam as mais
-    recentes e a resposta diz o total; para ver as cortadas, aumente limite ou use ler_conversa. Não aceita datas:
-    para um dia específico de uma conversa, use ler_conversa com de/ate.
+
+    O limite vale para o total, não por conversa: uma conversa movimentada pode tirar as outras. Ficam as mais recentes
+    e a resposta diz o total. Para ver as cortadas, aumente limite ou use ler_conversa.
+
+    Não aceita datas: para um dia específico de uma conversa, use ler_conversa com de/ate.
 
     Para só as conversas que esperam resposta, use listar_conversas_sem_resposta; para um assunto, buscar_mensagens.
     """

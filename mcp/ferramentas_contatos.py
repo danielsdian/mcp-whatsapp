@@ -103,12 +103,15 @@ def buscar_conversa_por_telefone(
 def listar_contatos(
     busca: Busca = None, limite: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Máximo de contatos.")] = 100
 ) -> str:
-    """Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo, com nome, telefones e última atividade.
+    """Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo, com nome, telefones e última atividade. Cada
+    telefone vem em E.164 e no formato nacional.
 
-    Telefone em E.164 e no formato nacional. busca com 6 dígitos ou mais procura no número, com ou sem DDI, DDD
-    e nono dígito; com menos, procura qualquer trecho do nome, e os acentos precisam bater. Lê o banco local da
-    ponte, sem chamar o WhatsApp, e avisa quando o limite corta; não há página seguinte. Para cruzar telefones de
-    outro sistema, use buscar_conversa_por_telefone; para incluir grupos, listar_conversas.
+    Com 6 dígitos ou mais, busca procura no número, com ou sem DDI, DDD e nono dígito. Com menos que isso, procura
+    qualquer trecho do nome, e os acentos precisam bater.
+
+    Lê o banco local da ponte, sem chamar o WhatsApp. Avisa quando o limite corta, e não há página seguinte.
+
+    Para cruzar telefones de outro sistema, use buscar_conversa_por_telefone; para incluir grupos, listar_conversas.
     """
     limite = max(1, min(limite, MAX_LINHAS))
     sql = "SELECT c.jid, c.name, c.last_message FROM chats c WHERE c.jid LIKE '%@s.whatsapp.net'"

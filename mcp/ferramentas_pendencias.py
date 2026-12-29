@@ -54,8 +54,9 @@ def listar_conversas_sem_resposta(
 
     Lê o banco local da ponte, sem chamar o WhatsApp.
 
-    Para responder, leia com ler_conversa e monte o rascunho com preparar_resposta. Grupos e conversas já respondidas
-    ficam de fora; para elas, use listar_mensagens_recentes ou listar_conversas.
+    Para responder, leia com ler_conversa usando o telefone, porque um grupo pode ter o mesmo nome, e monte o rascunho
+    com preparar_resposta. Grupos e conversas já respondidas ficam de fora; para elas, use listar_mensagens_recentes
+    ou listar_conversas.
     """
     dias = max(1, min(dias, 90))
     limite = max(1, min(limite, 200))
@@ -127,7 +128,7 @@ def preparar_resposta(
     nenhuma ferramenta deste servidor envia mensagens, quem envia é o usuário.
 
     Não serve para grupos, porque o link wa.me só abre conversa 1:1. Para ler a conversa antes de redigir, use
-    ler_conversa.
+    ler_conversa com o telefone, porque um grupo pode ter o mesmo nome.
     """
     texto = texto.strip()
     if not texto:

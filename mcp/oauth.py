@@ -91,7 +91,7 @@ def descobrir_jwks(emissor: str, get_json=_get_json) -> str:
     for caminho in ("/.well-known/openid-configuration", "/.well-known/oauth-authorization-server"):
         try:
             uri = get_json(base + caminho).get("jwks_uri")
-        except Exception:  # noqa: BLE001 - tenta o próximo documento
+        except Exception:  # noqa: BLE001  # nosec B112 (tenta o próximo documento)
             continue
         if isinstance(uri, str):
             return _https("jwks_uri do provedor", uri)

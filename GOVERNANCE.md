@@ -19,7 +19,7 @@ O mcp-whatsapp é um projeto pequeno, com um único mantenedor. Este documento e
 
 ## Acesso a recursos sensíveis
 
-Credenciais (sessão do aparelho, segredo da URL, chave do serviço de transcrição) pertencem a quem implanta o servidor e nunca passam pelo repositório. Para o fluxo de release, o workflow `release.yml` usa a GitHub App dedicada (`RELEASE_PLEASE_APP_ID` e `RELEASE_PLEASE_APP_PRIVATE_KEY`) para emitir tokens de curta duração e abrir/atualizar os PRs de release (com eles o CI roda no PR). O segredo `RELEASE_PLEASE_TOKEN` é mantido apenas nos fluxos que ainda dependem dele (como auto-merge); sem esses secrets, os workflows caem no `GITHUB_TOKEN`, que não dispara os workflows seguintes. O restante usa só o `GITHUB_TOKEN` efêmero de cada execução (login no GHCR) e a identidade OIDC do workflow (atestados Sigstore), sem chaves guardadas. Quem tem acesso a recursos sensíveis:
+Credenciais (sessão do aparelho, segredo da URL, chave do serviço de transcrição) pertencem a quem implanta o servidor e nunca passam pelo repositório. Para o fluxo de release, o workflow `release.yml` usa a GitHub App dedicada (`RELEASE_PLEASE_CLIENT_ID` e `RELEASE_PLEASE_APP_PRIVATE_KEY`) para emitir tokens de curta duração e abrir/atualizar os PRs de release (com eles o CI roda no PR). O segredo `RELEASE_PLEASE_TOKEN` é mantido apenas nos fluxos que ainda dependem dele (como auto-merge); sem esses secrets, os workflows caem no `GITHUB_TOKEN`, que não dispara os workflows seguintes. O restante usa só o `GITHUB_TOKEN` efêmero de cada execução (login no GHCR) e a identidade OIDC do workflow (atestados Sigstore), sem chaves guardadas. Quem tem acesso a recursos sensíveis:
 
 | Recurso | Quem tem acesso |
 | :---- | :---- |

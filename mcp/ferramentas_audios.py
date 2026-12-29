@@ -71,7 +71,7 @@ def _transcrever(caminho: str, nome: str, duracao: str | None = None, tipo_arqui
     if config.TRANSCRICAO_TOKEN:
         cabecalhos["Authorization"] = f"Bearer {config.TRANSCRICAO_TOKEN}"
     pedido = urllib.request.Request(config.TRANSCRICAO_URL, data=corpo, headers=cabecalhos, method="POST")
-    with urllib.request.urlopen(pedido, timeout=timeout) as resp:  # noqa: S310 (URL fixa da configuração)
+    with urllib.request.urlopen(pedido, timeout=timeout) as resp:  # noqa: S310  # nosec B310 (http/https validado em config.py)
         return str(json.load(resp).get("text", "")).strip()
 
 

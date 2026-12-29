@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.3](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.2...v0.12.3) (2026-12-29)
+
+
+### Corrigido
+
+* **mcp:** explicar limites e ordem nas descrições (TDQS) ([#55](https://github.com/danielsdian/mcp-whatsapp/issues/55)) ([ae6388c](https://github.com/danielsdian/mcp-whatsapp/commit/ae6388cfb9b5d276dec788115dfb08f9863f1377))
+
 ## [0.12.2](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.1...v0.12.2) (2026-12-29)
 
 

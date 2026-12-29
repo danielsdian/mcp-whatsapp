@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.4](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.3...v0.12.4) (2026-12-29)
+
+
+### Corrigido
+
+* **mcp:** servir as descrições sem quebra no meio das frases ([#57](https://github.com/danielsdian/mcp-whatsapp/issues/57)) ([03c8595](https://github.com/danielsdian/mcp-whatsapp/commit/03c8595a5525d89e95cf2c41f20309595f5de81b))
+
 ## [0.12.3](https://github.com/danielsdian/mcp-whatsapp/compare/v0.12.2...v0.12.3) (2026-12-29)
 
 

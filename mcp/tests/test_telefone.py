@@ -47,7 +47,10 @@ def test_outro_pais_respeita_ddi(entrada):
     assert tel.e164 == "+12025550100" and tel.variantes == ("12025550100",)
 
 
-@pytest.mark.parametrize("entrada", ["", "abc", "123", "(10) 90000-0001", "+55 11 123", "12345678901234567", "800000001", "0800 000 0000"])
+@pytest.mark.parametrize(
+    "entrada",
+    ["", "abc", "123", "(10) 90000-0001", "+55 11 123", "12345678901234567", "800000001", "0800 000 0000"],
+)
 def test_invalidos(entrada):
     assert telefone.interpretar(entrada) is None
 

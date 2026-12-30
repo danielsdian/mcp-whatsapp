@@ -179,7 +179,7 @@ jobs:
       - name: Conferir os mínimos
         run: node scripts/conferir-cobertura.mjs - "$RUNNER_TEMP/python-coverage.json" "$RUNNER_TEMP/go-coverage.out" "$RUNNER_TEMP/gobco.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
-  # Estilo do código: o job falha em qualquer violação do formatador ou do linter.
+  # Workflows e formatação. As regras de lint (Biome, Ruff) e o markdownlint rodam no Codacy.
   estilo:
     name: estilo (scripts, Python, Go)
     runs-on: ubuntu-latest
@@ -201,17 +201,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: "JavaScript dos scripts (Biome: formatador e linter)"
-        run: npm run lint
+      - name: "JavaScript dos scripts (Biome: formatador e imports)"
+        run: npx --no-install biome check --linter-enabled=false .
       - name: Testes dos scripts (Vitest)
         run: npm test
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
-      - name: "Python (Ruff: linter e formatador)"
+      - name: "Python (Ruff: formatador)"
         run: |
           pip install --require-hashes --no-deps --only-binary :all: -r mcp/requirements-lint.txt
-          ruff check mcp
           ruff format --check mcp
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -222,14 +221,3 @@ jobs:
           arquivos=$(gofmt -l bridge)
           if [ -n "$arquivos" ]; then echo "Rode gofmt -w em: $arquivos"; exit 1; fi
           cd bridge && go vet ./...
-
-  docs:
-    name: markdown
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
-        with:
-          globs: "**/*.md"

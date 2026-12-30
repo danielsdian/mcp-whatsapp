@@ -72,7 +72,7 @@ Até a versão 0.8.0, o conector foi desenvolvido no monorepo [`mcp-superlogica-
 
 - **Toda funcionalidade nova** e **toda correção** vêm com testes automatizados no mesmo PR (a correção, com um teste que falha sem ela).
 - Todo campo sensível novo tem teste de máscara em `mcp/tests/test_mascara.py` e um caso em `test-utils/fixtures-seguranca.json`.
-- O CI roda testes, cobertura (mínimo de 90% das instruções e 80% dos ramos), estilo, lint de Markdown, REUSE e o empacotamento da extensão, e bloqueia o merge se algo falhar.
+- O CI roda testes, cobertura (mínimo de 90% das instruções e 80% dos ramos), formatação, REUSE e o empacotamento da extensão, e bloqueia o merge se algo falhar. As regras de lint (Biome, Ruff) e o markdownlint são conferidos pelo Codacy, também obrigatório.
 
 ## Revisão
 

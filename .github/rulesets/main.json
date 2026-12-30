@@ -38,8 +38,8 @@
             "integration_id": 15368
           },
           {
-            "context": "markdown",
-            "integration_id": 15368
+            "context": "Codacy Static Code Analysis",
+            "integration_id": 56611
           },
           {
             "context": "DCO",

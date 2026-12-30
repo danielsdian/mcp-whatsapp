@@ -157,7 +157,7 @@
   "code_of_conduct_status": "Met",
   "code_review_standards_justification": "Review requirements are documented: https://github.com/danielsdian/mcp-whatsapp/blob/main/CONTRIBUTING.md#revis%C3%A3o",
   "code_review_standards_status": "Met",
-  "coding_standards_enforced_justification": "CI enforces style on every pull request as a required check (estilo): Ruff for Python, gofmt and go vet for Go, Biome for scripts.",
+  "coding_standards_enforced_justification": "Every pull request has two required style checks: formatting and go vet in CI (estilo), and Ruff and Biome lint rules on Codacy.",
   "coding_standards_enforced_status": "Met",
   "coding_standards_justification": "CONTRIBUTING.md: PEP 8 via Ruff, gofmt for Go, Biome for scripts, SPDX headers. https://github.com/danielsdian/mcp-whatsapp/blob/main/CONTRIBUTING.md",
   "coding_standards_status": "Met",
@@ -373,10 +373,10 @@
   "vulnerability_report_response_status": "N/A",
   "vulnerability_response_process_justification": "SECURITY.md documents the private reporting channel, response times and disclosure. https://github.com/danielsdian/mcp-whatsapp/blob/main/SECURITY.md",
   "vulnerability_response_process_status": "Met",
-  "warnings_fixed_justification": "Any Ruff, go vet, Biome or markdownlint error fails CI.",
+  "warnings_fixed_justification": "Any go vet or formatting error fails CI, and new Ruff, Biome or markdownlint findings fail the required Codacy check.",
   "warnings_fixed_status": "Met",
-  "warnings_justification": "Ruff (Python), go vet (Go), Biome (scripts) and markdownlint, all in CI.",
+  "warnings_justification": "go vet in CI; Ruff (Python), Biome (scripts) and markdownlint on Codacy.",
   "warnings_status": "Met",
-  "warnings_strict_justification": "Ruff runs the pycodestyle, Pyflakes and isort rule sets, go vet runs all default analyzers, and Biome runs its recommended rules; any finding fails CI.",
+  "warnings_strict_justification": "go vet runs all default analyzers in CI, and Codacy runs Ruff and Biome lint rules on every pull request.",
   "warnings_strict_status": "Met"
 }

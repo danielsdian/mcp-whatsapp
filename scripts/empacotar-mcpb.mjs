@@ -48,7 +48,7 @@ function resolverUv() {
 
 function extrairPins(requisitos) {
   const pins = [];
-  for (const bruta of requisitos.split(/\r?\n/)) {
+  for (const bruta of requisitos.split(/\r?\n/u)) {
     let linha = bruta.trim();
     if (!linha || linha.startsWith("#") || linha.startsWith("--hash=")) continue;
     if (linha.endsWith("\\")) linha = linha.slice(0, -1).trim();
@@ -85,8 +85,8 @@ function servidorPython(pasta, saida) {
     stdio: ["ignore", "inherit", "inherit"],
   });
 
-  const permitidos = new Set(requisitos.match(/sha256:[0-9a-f]{64}/g));
-  const estranhos = (readFileSync(join(server, "uv.lock"), "utf8").match(/sha256:[0-9a-f]{64}/g) ?? []).filter(
+  const permitidos = new Set(requisitos.match(/sha256:[0-9a-f]{64}/gu));
+  const estranhos = (readFileSync(join(server, "uv.lock"), "utf8").match(/sha256:[0-9a-f]{64}/gu) ?? []).filter(
     (h) => !permitidos.has(h),
   );
   if (estranhos.length > 0) throw new Error(`uv.lock tem ${estranhos.length} hash(es) fora de mcp/requirements.txt.`);
@@ -101,7 +101,7 @@ async function testarFumaca(manifesto, saida) {
     if (process.env[v]) ambiente[v] = process.env[v];
   }
   for (const [variavel, valor] of Object.entries(env)) {
-    ambiente[variavel] = valor.replace(/\$\{user_config\.(\w+)\}/g, (marca, chave) => campos[chave] ?? marca);
+    ambiente[variavel] = valor.replace(/\$\{user_config\.(\w+)\}/gu, (marca, chave) => campos[chave] ?? marca);
   }
   const client = new Client({ name: "teste-mcpb", version: "0" });
   await client.connect(
@@ -137,7 +137,7 @@ async function empacotar() {
   };
   // Ícone da extensão (manifest.icon): só um PNG na pasta do manifesto, sem subpastas.
   if (manifesto.icon !== undefined) {
-    if (!/^[\w-]+\.png$/.test(manifesto.icon)) throw new Error(`manifest.icon inválido: ${manifesto.icon}`);
+    if (!/^[\w-]+\.png$/u.test(manifesto.icon)) throw new Error(`manifest.icon inválido: ${manifesto.icon}`);
     conteudo[manifesto.icon] = readFileSync(join(pasta, manifesto.icon));
   }
   for (const f of arquivosServidor) conteudo[f] = readFileSync(join(saida, f));

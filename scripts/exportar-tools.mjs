@@ -117,7 +117,7 @@ function gerarRelatorioMarkdown(conector, tools, incluirEscrita) {
   for (const tool of tools) {
     const somenteLeitura = tool.annotations?.readOnlyHint !== false;
     const modo = somenteLeitura ? "Leitura" : "Escrita";
-    const desc = (tool.description ?? "").replace(/\s+/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
+    const desc = (tool.description ?? "").replace(/\s+/gu, " ").replace(/\\/gu, "\\\\").replace(/\|/gu, "\\|");
     linhas.push(`| \`${tool.name}\` | ${modo} | ${desc} |`);
   }
 
@@ -320,7 +320,7 @@ async function main() {
   }
 
   const resumo = `${gerarResumoMarkdown({ timestamp, versaoTdqs: tdqs.versao, resultados, comparacao })}\n${gerarDetalhesMarkdown(resultados)}`;
-  const arquivoResumo = join(DIR_TDQS, `resumo-${timestamp.replace(/[:.]/g, "-")}.md`);
+  const arquivoResumo = join(DIR_TDQS, `resumo-${timestamp.replace(/[:.]/gu, "-")}.md`);
   writeFileSync(arquivoResumo, resumo, "utf-8");
   process.stdout.write(resumo);
   console.error(`Resumo TDQS em ${arquivoResumo}`);

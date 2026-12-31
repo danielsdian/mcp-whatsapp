@@ -108,8 +108,8 @@ export function redigir(texto, chave) {
   if (chave && chave.length >= 8) limpo = limpo.split(chave).join("***");
   return limpo
     .replace(/\btdqs_[A-Za-z0-9_-]+/gu, "tdqs_***")
-    .replace(/\b(Bearer)\s+[^\s"',;]+/giu, "$1 ***")
-    .replace(/(authorization["']?\s*[:=]\s*["']?)[^\s"',;]+/giu, "$1***");
+    .replace(/\b(Bearer)\s+[^\s"',;]+/gi, "$1 ***")
+    .replace(/(authorization["']?\s*[:=]\s*["']?)[^\s"',;]+/gi, "$1***");
 }
 
 function primeiraLinhaUtil(stderr) {
@@ -144,7 +144,7 @@ export function classificarFalha({ codigo, stderr = "", estourou = false, erro =
   } else if (/\b429\b/u.test(texto)) {
     tipo = "cota";
     mensagem = "cota diária do tdqs.dev esgotada (30 chamadas por conta)";
-  } else if (/fetch failed|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|TimeoutError|aborted/iu.test(texto)) {
+  } else if (/fetch failed|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|TimeoutError|aborted/i.test(texto)) {
     tipo = "rede";
     mensagem = "falha de rede ao falar com o tdqs.dev";
   } else if (/\b5\d\d\b/u.test(texto) && /hosted API/u.test(texto)) {

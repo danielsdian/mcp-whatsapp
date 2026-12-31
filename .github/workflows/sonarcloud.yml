@@ -107,5 +107,7 @@ jobs:
           "$bin" report --commit-uuid "$COMMIT_SHA" --partial --force-coverage-parser go -r coverage/go.out
           "$bin" final --commit-uuid "$COMMIT_SHA"
       - name: Avisar se a cobertura não chegou ao Codacy
-        if: steps.codacy-reporter.outcome == 'failure' || steps.codacy-upload.outcome == 'failure'
-        run: echo "::warning title=Codacy::Cobertura não enviada ao Codacy; veja o log dos passos acima."
+        if: >-
+          steps.codacy-reporter.outcome == 'failure' || steps.codacy-upload.outcome == 'failure' ||
+          (env.HAS_CODACY_TOKEN != 'true' && github.actor != 'dependabot[bot]')
+        run: echo "::warning title=Codacy::Cobertura não enviada ao Codacy; confira o secret CODACY_PROJECT_TOKEN e o log dos passos acima."

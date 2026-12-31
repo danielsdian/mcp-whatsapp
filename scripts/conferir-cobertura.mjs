@@ -43,7 +43,7 @@ if (goArq !== "-") {
   let goTotal = 0;
   let goCobertas = 0;
   for (const linha of readFileSync(goArq, "utf8").split("\n").slice(1)) {
-    const m = /\s(\d+)\s(\d+)$/.exec(linha);
+    const m = /\s(\d+)\s(\d+)$/u.exec(linha);
     if (!m) continue;
     goTotal += Number(m[1]);
     if (Number(m[2]) > 0) goCobertas += Number(m[1]);

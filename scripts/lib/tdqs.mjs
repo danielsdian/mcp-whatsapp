@@ -107,16 +107,16 @@ export function redigir(texto, chave) {
   let limpo = String(texto ?? "");
   if (chave && chave.length >= 8) limpo = limpo.split(chave).join("***");
   return limpo
-    .replace(/\btdqs_[A-Za-z0-9_-]+/g, "tdqs_***")
+    .replace(/\btdqs_[A-Za-z0-9_-]+/gu, "tdqs_***")
     .replace(/\b(Bearer)\s+[^\s"',;]+/gi, "$1 ***")
     .replace(/(authorization["']?\s*[:=]\s*["']?)[^\s"',;]+/gi, "$1***");
 }
 
 function primeiraLinhaUtil(stderr) {
   const linhas = String(stderr ?? "")
-    .split(/\r?\n/)
+    .split(/\r?\n/u)
     .map((l) => l.trim())
-    .filter((l) => l !== "" && !/^(hosted report|report): /.test(l) && !/^\((node:\d+|Use `node)/.test(l));
+    .filter((l) => l !== "" && !/^(hosted report|report): /u.test(l) && !/^\((node:\d+|Use `node)/u.test(l));
   const linha = linhas[0] ?? "";
   return linha.length > LIMITE_MENSAGEM ? `${linha.slice(0, LIMITE_MENSAGEM)}…` : linha;
 }
@@ -132,22 +132,22 @@ export function classificarFalha({ codigo, stderr = "", estourou = false, erro =
   const texto = String(stderr ?? "");
   let tipo = "desconhecido";
   let mensagem = "o tdqs terminou com erro";
-  if (estourou || /did not finish within/.test(texto)) {
+  if (estourou || /did not finish within/u.test(texto)) {
     tipo = "timeout";
     mensagem = "o tdqs não terminou dentro do prazo";
-  } else if (/needs that site's API key/.test(texto)) {
+  } else if (/needs that site's API key/u.test(texto)) {
     tipo = "auth";
     mensagem = "TDQS_API_KEY não definida";
-  } else if (/\b(401|403)\b/.test(texto)) {
+  } else if (/\b(401|403)\b/u.test(texto)) {
     tipo = "auth";
     mensagem = "o tdqs.dev recusou a chave (TDQS_API_KEY inválida ou revogada)";
-  } else if (/\b429\b/.test(texto)) {
+  } else if (/\b429\b/u.test(texto)) {
     tipo = "cota";
     mensagem = "cota diária do tdqs.dev esgotada (30 chamadas por conta)";
   } else if (/fetch failed|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|TimeoutError|aborted/i.test(texto)) {
     tipo = "rede";
     mensagem = "falha de rede ao falar com o tdqs.dev";
-  } else if (/\b5\d\d\b/.test(texto) && /hosted API/.test(texto)) {
+  } else if (/\b5\d\d\b/u.test(texto) && /hosted API/u.test(texto)) {
     tipo = "servidor";
     mensagem = "o tdqs.dev respondeu com erro interno";
   } else if (erro?.code === "ENOENT") {
@@ -162,7 +162,7 @@ export function classificarFalha({ codigo, stderr = "", estourou = false, erro =
 
 /** URL do relatório hospedado, só se for do próprio tdqs.dev. */
 export function extrairUrlRelatorio(stderr) {
-  const m = /^report: (\S+)\s*$/m.exec(String(stderr ?? ""));
+  const m = /^report: (\S+)\s*$/mu.exec(String(stderr ?? ""));
   if (!m) return null;
   try {
     const url = new URL(m[1]);
@@ -174,7 +174,7 @@ export function extrairUrlRelatorio(stderr) {
 
 /** Nome-base dos arquivos de saída; o timestamp perde `:` e `.` (inválidos no Windows). */
 export function nomeBase({ conector, modo, timestamp }) {
-  return `${conector}-${modo}-${timestamp.replace(/[:.]/g, "-")}`;
+  return `${conector}-${modo}-${timestamp.replace(/[:.]/gu, "-")}`;
 }
 
 export function montarMetadados({ conector, modo, totalFerramentas, timestamp, versaoTdqs }) {
@@ -217,9 +217,9 @@ export function resumirResultado(resultado) {
 
 const celula = (v) =>
   String(v ?? "-")
-    .replace(/\s+/g, " ")
-    .replace(/\\/g, "\\\\")
-    .replace(/\|/g, "\\|");
+    .replace(/\s+/gu, " ")
+    .replace(/\\/gu, "\\\\")
+    .replace(/\|/gu, "\\|");
 
 /** Markdown enxuto para o terminal, o arquivo `.md` e o `GITHUB_STEP_SUMMARY`. */
 export function gerarResumoMarkdown({ timestamp, versaoTdqs, resultados, comparacao = null }) {
@@ -271,7 +271,7 @@ function linhasComparacao(c) {
 
 const texto = (v) =>
   String(v ?? "")
-    .replace(/\s+/g, " ")
+    .replace(/\s+/gu, " ")
     .trim();
 
 function linhasServidor(servidor) {
@@ -332,7 +332,7 @@ export function gerarDetalhesMarkdown(resultados, { piores = 5 } = {}) {
   for (const r of resultados) {
     if (r.score) linhas.push(...linhasConector(r, piores));
   }
-  return `${linhas.join("\n").replace(/\n{3,}/g, "\n\n")}\n`;
+  return `${linhas.join("\n").replace(/\n{3,}/gu, "\n\n")}\n`;
 }
 
 /**

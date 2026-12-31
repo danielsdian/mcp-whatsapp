@@ -67,9 +67,9 @@ function variaveis() {
   const linhas = [];
   let grupo = "";
   for (const l of readFileSync(join(RAIZ, ".env.example"), "utf8").split("\n")) {
-    const g = /^# --- ([^:(.]+)/.exec(l);
+    const g = /^# --- ([^:(.]+)/u.exec(l);
     if (g) grupo = g[1].trim();
-    const v = /^#? ?([A-Z][A-Z0-9_]+)=(.*)$/.exec(l);
+    const v = /^#? ?([A-Z][A-Z0-9_]+)=(.*)$/u.exec(l);
     if (v)
       linhas.push(`| \`${v[1]}\` | ${grupo} | ${l.startsWith("#") ? "não" : "sim"} | ${v[2] ? `\`${v[2]}\`` : "-"} |`);
   }

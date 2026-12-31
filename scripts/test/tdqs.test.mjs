@@ -77,7 +77,7 @@ describe("lerArgumentos", () => {
 
   it("recusa --tdqs-comparar sem --tdqs ou sem .json", () => {
     expect(() => lerArgumentos(["--tdqs-comparar=a.json"])).toThrow(ErroUso);
-    expect(() => lerArgumentos(["--tdqs", "--tdqs-comparar=a.txt"])).toThrow(/\.json/);
+    expect(() => lerArgumentos(["--tdqs", "--tdqs-comparar=a.txt"])).toThrow(/\.json/u);
   });
 
   it("só avisa sobre opção desconhecida, como antes", () => {
@@ -98,7 +98,7 @@ describe("validarRecorte", () => {
   });
 
   it("recusa conector desconhecido e comparação em todos", () => {
-    expect(() => validarRecorte({ conector: "superlogica-erp", comEscrita: false })).toThrow(/Conector inválido/);
+    expect(() => validarRecorte({ conector: "superlogica-erp", comEscrita: false })).toThrow(/Conector inválido/u);
     expect(() => validarRecorte({ conector: "todos", comEscrita: false, comparar: "a.json" })).toThrow(ErroUso);
   });
 });
@@ -127,7 +127,7 @@ describe("montarArgumentosTdqs", () => {
       "--hosted",
       TDQS_SITE,
     ]);
-    expect(args.join(" ")).not.toMatch(/api-key|tdqs_/);
+    expect(args.join(" ")).not.toMatch(/api-key|tdqs_/u);
   });
 
   it("monta o lint local sem rede e sem limiar", () => {
@@ -204,7 +204,7 @@ describe("classificarFalha", () => {
     });
     expect(f.detalhe).not.toContain(CHAVE);
     expect(f.detalhe.length).toBeLessThanOrEqual(301);
-    expect(f.detalhe).not.toMatch(/^hosted report/);
+    expect(f.detalhe).not.toMatch(/^hosted report/u);
   });
 
   it("ignora avisos do Node no detalhe", () => {
@@ -317,10 +317,10 @@ describe("compararResultados", () => {
   });
 
   it("recusa recortes diferentes e arquivos sem nota ou metadados", () => {
-    expect(() => compararResultados(resultado({ total: 33 }), resultado({ total: 77 }))).toThrow(/totalFerramentas/);
-    expect(() => compararResultados(resultado({ modo: "com-escrita" }), resultado())).toThrow(/modo/);
+    expect(() => compararResultados(resultado({ total: 33 }), resultado({ total: 77 }))).toThrow(/totalFerramentas/u);
+    expect(() => compararResultados(resultado({ modo: "com-escrita" }), resultado())).toThrow(/modo/u);
     expect(() => compararResultados(resultado({ sc: null }), resultado())).toThrow(ErroUso);
-    expect(() => compararResultados({}, resultado())).toThrow(/metadados/);
+    expect(() => compararResultados({}, resultado())).toThrow(/metadados/u);
   });
 });
 

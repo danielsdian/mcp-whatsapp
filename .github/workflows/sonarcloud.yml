@@ -74,3 +74,27 @@ jobs:
           args: >
             -Dsonar.organization=${{ steps.auth.outputs.organization }}
             -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+
+      # Os relatórios deste job também vão para o Codacy. O reporter é fixado por
+      # versão e SHA-512; sem o secret o passo é pulado, e falha no envio nunca
+      # bloqueia o PR.
+      - name: Enviar cobertura ao Codacy
+        continue-on-error: true
+        env:
+          CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
+          CODACY_REPORTER_VERSION: 14.1.4
+          CODACY_REPORTER_SHA512: ee76fd2bff8cea8c1e2230390c99532fcf04e5dfae750b1bfb58699539cbc2d8e319d27dce230a72addb1277302957e026a9de9f2666027609560b96fea7cca7
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$CODACY_PROJECT_TOKEN" ]; then
+            echo "::notice::Sem o secret CODACY_PROJECT_TOKEN; cobertura não enviada ao Codacy."
+            exit 0
+          fi
+          bin="$RUNNER_TEMP/codacy-coverage-reporter"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$bin" \
+            "https://artifacts.codacy.com/bin/codacy-coverage-reporter/$CODACY_REPORTER_VERSION/codacy-coverage-reporter-linux"
+          echo "$CODACY_REPORTER_SHA512  $bin" | sha512sum -c -
+          chmod +x "$bin"
+          "$bin" report --commit-uuid "$COMMIT_SHA" --partial -r coverage/python.xml
+          "$bin" report --commit-uuid "$COMMIT_SHA" --partial --force-coverage-parser go -r coverage/go.out
+          "$bin" final --commit-uuid "$COMMIT_SHA"

@@ -5,7 +5,7 @@ line-length = 120
 target-version = "py313"
 
 [lint]
-select = ["E", "W", "F", "I", "D"]
+select = ["E", "W", "F", "I", "N", "D"]
 # Linhas longas em textos e SQL ficam por conta do formatador, que quebra o que dá para quebrar.
 # D1 (docstring ausente) fica com o Pylint no Codacy, que só cobra o código público.
 ignore = ["E501", "D1"]

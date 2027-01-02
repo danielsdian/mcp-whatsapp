@@ -19,6 +19,7 @@ NAO_PREENCHIDO = re.compile(r"^\$\{user_config\.[^}]*\}$")
 
 
 def limpar_env(env: dict[str, str]) -> dict[str, str]:
+    """Remove de `env` as variáveis em branco ou com o marcador ${user_config.x} não preenchido."""
     for nome, valor in list(env.items()):
         if not valor.strip() or NAO_PREENCHIDO.match(valor.strip()):
             del env[nome]

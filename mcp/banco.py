@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sqlite3
@@ -16,6 +17,20 @@ from config import DB_PATH, TZ
 MIDIAS = ("imagem", "vídeo", "documento")  # tipos cujo arquivo a ponte baixa com -midias
 EXTENSOES_MIDIA = (".jpg", ".png", ".webp", ".pdf", ".docx", ".txt", ".csv", ".mp4", ".3gp")
 _ID_ARQUIVO = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+# As consultas são textos fixos: listas entram num só parâmetro, em JSON, lido por json_each.
+_SQL_POR_JIDS = (  # números completos: usa a chave primária
+    "SELECT c.jid, c.name, c.last_message, (SELECT COUNT(*) FROM messages m WHERE m.chat_jid = c.jid) AS total "
+    "FROM chats c WHERE c.jid IN (SELECT value FROM json_each(?)) ORDER BY c.last_message DESC LIMIT 10"
+)
+_SQL_POR_SUFIXO = (  # sem DDD: compara o final
+    "SELECT c.jid, c.name, c.last_message, (SELECT COUNT(*) FROM messages m WHERE m.chat_jid = c.jid) AS total "
+    "FROM chats c WHERE c.jid LIKE ? ORDER BY c.last_message DESC LIMIT 10"
+)
+_SQL_RESOLVER = (
+    "SELECT c.jid, c.name FROM chats c WHERE CASE WHEN :padroes IS NULL THEN c.name LIKE :nome ESCAPE '\\' "
+    "ELSE EXISTS (SELECT 1 FROM json_each(:padroes) p WHERE c.jid LIKE p.value) END "
+    "ORDER BY c.last_message DESC LIMIT 10"
+)
 
 
 def _arquivo_midia(id_: str) -> str | None:
@@ -32,9 +47,9 @@ def _com_arquivo(r) -> str:
 
 
 def como_like(trecho: str) -> str:
-    """Padrão LIKE para "contém `trecho`", com %, _ e \\ tratados como texto literal.
+    r"""Padrão LIKE para "contém `trecho`", com %, _ e \ tratados como texto literal.
 
-    Use junto de `ESCAPE '\\'` na consulta.
+    Use junto de `ESCAPE '\'` na consulta.
     """
     escapado = trecho.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escapado}%"
@@ -83,51 +98,49 @@ def _e164(jid: str) -> str:
     return telefone.e164_do_jid(jid) or _numero(jid)
 
 
-def _conversas_do_telefone(
-    conn: sqlite3.Connection, tel: telefone.Telefone, colunas: str = "jid, name"
-) -> list[sqlite3.Row]:
-    """Conversas 1:1 de um telefone interpretado (com e sem o nono dígito; sem DDD, pelos 8 finais)."""
+def _padroes_do_telefone(tel: telefone.Telefone) -> list[str]:
+    """Padrões LIKE sobre c.jid de um telefone (com e sem o nono dígito; sem DDD, pelos 8 finais)."""
     if tel.variantes:
-        jids = [f"{v}@s.whatsapp.net" for v in tel.variantes]
-        sql = f"SELECT {colunas} FROM chats c WHERE c.jid IN ({','.join('?' * len(jids))})"
-        params: list = jids
-    elif tel.sufixo:
-        sql = f"SELECT {colunas} FROM chats c WHERE c.jid LIKE ?"
-        params = [f"%{tel.sufixo}@s.whatsapp.net"]
-    else:
+        return [f"{v}@s.whatsapp.net" for v in tel.variantes]
+    return [f"%{tel.sufixo}@s.whatsapp.net"] if tel.sufixo else []
+
+
+def _conversas_do_telefone(conn: sqlite3.Connection, tel: telefone.Telefone) -> list[sqlite3.Row]:
+    """Conversas 1:1 de um telefone interpretado, com última atividade e total de mensagens."""
+    if not (padroes := _padroes_do_telefone(tel)):
         return []
-    return conn.execute(sql + " ORDER BY c.last_message DESC LIMIT 10", params).fetchall()
+    if tel.variantes:
+        return conn.execute(_SQL_POR_JIDS, (json.dumps(padroes),)).fetchall()
+    return conn.execute(_SQL_POR_SUFIXO, (padroes[0],)).fetchall()
 
 
-def _filtro_numero(busca: str) -> tuple[str, list] | None:
-    """Condição SQL sobre c.jid para uma busca que tem cara de número, ou None se for nome."""
+def _filtro_numero(busca: str) -> list[str] | None:
+    """Padrões LIKE sobre c.jid para uma busca que tem cara de número, ou None se for nome."""
     digitos = "".join(c for c in busca if c.isdigit())
     if len(digitos) < 6:
         return None
     tel = telefone.interpretar(busca)
-    if tel and tel.variantes:
-        jids = [f"{v}@s.whatsapp.net" for v in tel.variantes]
-        return f"c.jid IN ({','.join('?' * len(jids))})", jids
-    if tel and tel.sufixo:
-        return "c.jid LIKE ?", [f"%{tel.sufixo}@s.whatsapp.net"]
-    return "c.jid LIKE ?", [f"%{digitos}%"]  # trecho de número
+    return (tel and _padroes_do_telefone(tel)) or [f"%{digitos}%"]  # trecho de número
+
+
+def _parametros_busca(busca: str | None) -> dict[str, str | None]:
+    """Parâmetros :padroes e :nome de uma busca por número ou por nome; sem busca, os dois ficam nulos."""
+    padroes = _filtro_numero(busca) if busca else None
+    if padroes:
+        return {"padroes": json.dumps(padroes), "nome": None}
+    return {"padroes": None, "nome": como_like(busca) if busca else None}
 
 
 def _resolver_contato(conn: sqlite3.Connection, contato: str) -> list[sqlite3.Row]:
     """Encontra conversas por telefone (qualquer formato, ou parte do número) ou por nome (parcial)."""
-    if filtro := _filtro_numero(contato):
-        cond, params = filtro
-        return conn.execute(
-            f"SELECT c.jid, c.name FROM chats c WHERE {cond} ORDER BY c.last_message DESC LIMIT 10", params
-        ).fetchall()
-    return conn.execute(
-        "SELECT jid, name FROM chats WHERE name LIKE ? ESCAPE '\\' ORDER BY last_message DESC LIMIT 10",
-        (como_like(contato),),
-    ).fetchall()
+    parametros = _parametros_busca(contato)
+    if parametros["padroes"] is None:
+        parametros["nome"] = como_like(contato)  # contato vazio casa com qualquer nome
+    return conn.execute(_SQL_RESOLVER, parametros).fetchall()
 
 
 def _tem_transcricoes(conn: sqlite3.Connection) -> bool:
-    """A ponte com -transcricao cria a tabela transcricoes; bancos antigos não a têm."""
+    """Diz se há a tabela transcricoes (a ponte com -transcricao a cria; bancos antigos não a têm)."""
     return (
         conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'transcricoes'").fetchone()
         is not None
@@ -173,7 +186,7 @@ def _linha(r, com_contato: bool = False) -> str:
 
 
 def _mensagem(r, com_contato: bool = False) -> dict:
-    """A mesma mensagem de `_linha`, em campos (structuredContent)."""
+    """Devolve em campos (structuredContent) a mesma mensagem de `_linha`."""
     if r["kind"] == "áudio":
         texto, tipo = _audio(r), "áudio"
     else:

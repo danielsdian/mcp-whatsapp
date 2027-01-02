@@ -44,8 +44,9 @@ def listar_conversas_sem_resposta(
     dias: Annotated[int, Field(ge=1, le=90, description="Só conversas cuja última mensagem caiu nessa janela.")] = 7,
     limite: Annotated[int, Field(ge=1, le=200, description="Máximo de conversas.")] = 30,
 ) -> str:
-    """Lista as conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo às mais novas, com nome,
-    telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
+    """Lista as conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo às mais novas.
+
+    Cada uma traz nome, telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
 
     O parâmetro dias olha só a data da última mensagem: com dias=7, uma conversa parada há 10 dias não aparece.
 

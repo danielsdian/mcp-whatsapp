@@ -121,6 +121,10 @@ def test_conversas_sem_resposta(server):
     assert linhas[1].startswith("Fiador Antigo") and "52998224725" not in linhas[1]
 
 
+def test_ler_conversa_com_contato_vazio_casa_com_qualquer_nome(server):
+    assert "Mais de uma conversa" in server.ler_conversa("")
+
+
 def test_preparar_resposta_gera_link_sem_enviar(server):
     saida = server.preparar_resposta("(21) 99000-0003", "Olá! Recebemos, obrigado & até logo.")
     assert "Nada foi enviado" in saida

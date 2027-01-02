@@ -14,7 +14,7 @@ import sys
 
 
 def verificar(porta: int, timeout: float = 4.0) -> bool:
-    """True se GET /healthz em 127.0.0.1:<porta> devolver 200."""
+    """Devolve True se GET /healthz em 127.0.0.1:<porta> responder 200."""
     conexao = http.client.HTTPConnection("127.0.0.1", porta, timeout=timeout)
     try:
         conexao.request("GET", "/healthz")
@@ -26,6 +26,7 @@ def verificar(porta: int, timeout: float = 4.0) -> bool:
 
 
 def main() -> int:
+    """Código de saída do HEALTHCHECK: 0 se o servidor responde, 1 caso contrário."""
     try:
         porta = int(os.environ.get("WA_MCP_PORT", "8765"))
     except ValueError:

@@ -11,6 +11,7 @@ CPF e CNPJ que apareçam dentro de uma imagem não têm como ser mascarados.
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
 import sys
@@ -148,8 +149,8 @@ def ver_midia(
     with _db() as conn:
         r = conn.execute(
             "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
-            f"WHERE m.id = ? AND m.kind IN ({','.join('?' * len(MIDIAS))}) LIMIT 1",
-            (id_, *MIDIAS),
+            "WHERE m.id = ? AND m.kind IN (SELECT value FROM json_each(?)) LIMIT 1",
+            (id_, json.dumps(MIDIAS)),
         ).fetchone()
     if not r:
         return "Não é uma foto, documento ou vídeo gravado."

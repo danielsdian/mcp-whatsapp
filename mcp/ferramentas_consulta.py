@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
 from typing import Annotated
 
@@ -12,11 +13,11 @@ from banco import (
     _com_transcricao,
     _db,
     _e164,
-    _filtro_numero,
     _fmt_ts,
     _limpo,
     _linha,
     _mensagem,
+    _parametros_busca,
     _parse_data,
     _resolver_contato,
     _tem_transcricoes,
@@ -30,6 +31,36 @@ Busca = Annotated[str | None, Field(description="Parte do nome ou do telefone.")
 Contato = Annotated[str, Field(description="Nome ou telefone de uma conversa, ou nome de um grupo.")]
 De = Annotated[str | None, Field(description="Início do período (AAAA-MM-DD ou DD/MM/AAAA).")]
 Ate = Annotated[str | None, Field(description="Fim do período (AAAA-MM-DD ou DD/MM/AAAA).")]
+
+_SQL_LISTAR = (
+    "SELECT c.jid, c.name, c.last_message, COUNT(m.id) AS total FROM chats c "
+    "LEFT JOIN messages m ON m.chat_jid = c.jid "
+    "WHERE (:padroes IS NULL OR EXISTS (SELECT 1 FROM json_each(:padroes) p WHERE c.jid LIKE p.value)) "
+    "AND (:nome IS NULL OR c.name LIKE :nome ESCAPE '\\') "
+    "AND (:desde IS NULL OR c.last_message >= :desde) "
+    "GROUP BY c.jid ORDER BY c.last_message DESC LIMIT :limite"
+)
+_SQL_LER = (
+    "SELECT *, :nome AS chat_name FROM messages WHERE chat_jid = :jid "
+    "AND timestamp >= COALESCE(:de, -9223372036854775807) AND timestamp <= COALESCE(:ate, 9223372036854775807) "
+    "ORDER BY timestamp DESC LIMIT :limite"
+)
+_SQL_BUSCAR = (
+    "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
+    "WHERE m.text LIKE :termo ESCAPE '\\' "
+    "AND (:jids IS NULL OR m.chat_jid IN (SELECT value FROM json_each(:jids))) "
+    "AND m.timestamp >= COALESCE(:de, -9223372036854775807) AND m.timestamp <= COALESCE(:ate, 9223372036854775807) "
+    "ORDER BY m.timestamp DESC LIMIT :limite"
+)
+# Igual à de cima, achando o termo também nos áudios transcritos (a tabela só existe com transcrição).
+_SQL_BUSCAR_COM_AUDIOS = (
+    "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
+    "WHERE (m.text LIKE :termo ESCAPE '\\' OR EXISTS (SELECT 1 FROM transcricoes t "
+    "WHERE t.chat_jid = m.chat_jid AND t.id = m.id AND t.texto LIKE :termo ESCAPE '\\')) "
+    "AND (:jids IS NULL OR m.chat_jid IN (SELECT value FROM json_each(:jids))) "
+    "AND m.timestamp >= COALESCE(:de, -9223372036854775807) AND m.timestamp <= COALESCE(:ate, 9223372036854775807) "
+    "ORDER BY m.timestamp DESC LIMIT :limite"
+)
 
 
 def aviso_limite(mostradas: int, limite: int) -> str:
@@ -70,25 +101,11 @@ def listar_conversas(
     buscar_mensagens; para listar só pessoas, listar_contatos.
     """
     limite = max(1, min(limite, 500))
-    sql = (
-        "SELECT c.jid, c.name, c.last_message, COUNT(m.id) AS total FROM chats c "
-        "LEFT JOIN messages m ON m.chat_jid = c.jid WHERE 1=1"
-    )
-    params: list = []
-    if busca:
-        if filtro := _filtro_numero(busca):
-            sql += f" AND {filtro[0]}"
-            params += filtro[1]
-        else:
-            sql += " AND c.name LIKE ? ESCAPE '\\'"
-            params.append(como_like(busca))
+    desde = None
     if ativas_nos_ultimos_dias:
-        sql += " AND c.last_message >= ?"
-        params.append(int((datetime.now(TZ) - timedelta(days=ativas_nos_ultimos_dias)).timestamp()))
-    sql += " GROUP BY c.jid ORDER BY c.last_message DESC LIMIT ?"
-    params.append(limite)
+        desde = int((datetime.now(TZ) - timedelta(days=ativas_nos_ultimos_dias)).timestamp())
     with _db() as conn:
-        rows = conn.execute(sql, params).fetchall()
+        rows = conn.execute(_SQL_LISTAR, {**_parametros_busca(busca), "desde": desde, "limite": limite}).fetchall()
     if not rows:
         return "Nenhuma conversa encontrada."
     conversas = [
@@ -135,17 +152,14 @@ def ler_conversa(
         if len(chats) > 1 and not any((c["name"] or "").lower() == contato.lower() for c in chats):
             return _ambiguo(contato, chats)
         chat = next((c for c in chats if (c["name"] or "").lower() == contato.lower()), chats[0])
-        sql = "SELECT *, ? AS chat_name FROM messages WHERE chat_jid = ?"
-        params: list = [chat["name"], chat["jid"]]
-        if (t := _parse_data(de)) is not None:
-            sql += " AND timestamp >= ?"
-            params.append(t)
-        if (t := _parse_data(ate, fim=True)) is not None:
-            sql += " AND timestamp <= ?"
-            params.append(t)
-        sql += " ORDER BY timestamp DESC LIMIT ?"
-        params.append(ultimas)
-        rows = _com_transcricao(conn, list(reversed(conn.execute(sql, params).fetchall())))
+        parametros = {
+            "nome": chat["name"],
+            "jid": chat["jid"],
+            "de": _parse_data(de),
+            "ate": _parse_data(ate, fim=True),
+            "limite": ultimas,
+        }
+        rows = _com_transcricao(conn, list(reversed(conn.execute(_SQL_LER, parametros).fetchall())))
     nome, numero = _limpo(chat["name"]) or "(sem nome)", _e164(chat["jid"])
     if not rows:
         return Resposta(
@@ -168,8 +182,9 @@ def buscar_mensagens(
     ate: Ate = None,
     limite: Annotated[int, Field(ge=1, le=500, description="Máximo de mensagens.")] = 50,
 ) -> str:
-    """Busca um trecho de texto em todas as conversas, inclusive nos áudios já transcritos, das mensagens mais recentes
-    às antigas. Cada achado traz data, conversa, autor e texto.
+    """Busca um trecho de texto em todas as conversas, das mensagens mais recentes às antigas.
+
+    Inclui os áudios já transcritos, e cada achado traz data, conversa, autor e texto.
 
     O termo é literal (% e _ valem como texto) e só ignora maiúsculas em letras sem acento, então os acentos precisam
     bater. contato restringe às conversas com esse nome ou telefone, e de/ate valem por dias inteiros.
@@ -179,34 +194,22 @@ def buscar_mensagens(
     buscar_conversa_por_telefone.
     """
     limite = max(1, min(limite, 500))
-    sql = (
-        "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
-        "WHERE (m.text LIKE ? ESCAPE '\\'"
-    )
-    params: list = [como_like(termo)]
     with _db() as conn:
-        if _tem_transcricoes(conn):  # também acha o termo dentro dos áudios transcritos
-            sql += (
-                " OR EXISTS (SELECT 1 FROM transcricoes t WHERE t.chat_jid = m.chat_jid AND t.id = m.id"
-                " AND t.texto LIKE ? ESCAPE '\\')"
-            )
-            params.append(como_like(termo))
-        sql += ")"
+        jids = None
         if contato:
             chats = _resolver_contato(conn, contato)
             if not chats:
                 return f"Nenhuma conversa encontrada para {contato!r}."
-            sql += f" AND m.chat_jid IN ({','.join('?' * len(chats))})"
-            params += [c["jid"] for c in chats]
-        if (t := _parse_data(de)) is not None:
-            sql += " AND m.timestamp >= ?"
-            params.append(t)
-        if (t := _parse_data(ate, fim=True)) is not None:
-            sql += " AND m.timestamp <= ?"
-            params.append(t)
-        sql += " ORDER BY m.timestamp DESC LIMIT ?"
-        params.append(limite)
-        rows = _com_transcricao(conn, conn.execute(sql, params).fetchall())
+            jids = json.dumps([c["jid"] for c in chats])
+        parametros = {
+            "termo": como_like(termo),
+            "jids": jids,
+            "de": _parse_data(de),
+            "ate": _parse_data(ate, fim=True),
+            "limite": limite,
+        }
+        sql = _SQL_BUSCAR_COM_AUDIOS if _tem_transcricoes(conn) else _SQL_BUSCAR
+        rows = _com_transcricao(conn, conn.execute(sql, parametros).fetchall())
     if not rows:
         return f"Nenhuma mensagem contém {termo!r}."
     return Resposta(
@@ -225,8 +228,9 @@ def listar_mensagens_recentes(
         int, Field(ge=1, le=MAX_LINHAS, description="Máximo de mensagens somando todas as conversas.")
     ] = 200,
 ) -> str:
-    """Lista as mensagens de todas as conversas nas últimas horas, agrupadas por conversa e em ordem cronológica, para
-    resumir o período.
+    """Lista as mensagens recentes de todas as conversas, agrupadas por conversa, para resumir o período.
+
+    Vêm as das últimas horas pedidas, em ordem cronológica dentro de cada conversa.
 
     Lê o banco local da ponte, sem chamar o WhatsApp, e mostra o áudio já transcrito quando houver.
 

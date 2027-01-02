@@ -58,6 +58,13 @@ def test_descricao_sem_quebra_no_meio_das_frases(server):
         assert f.description.split() == getattr(server, nome).__doc__.split(), nome
 
 
+def test_output_schema_sem_docstring_das_classes(server):
+    for nome, f in _ferramentas(server).items():
+        if f.output_schema:
+            esquemas = [f.output_schema, *f.output_schema.get("$defs", {}).values()]
+            assert not any("description" in e for e in esquemas), nome
+
+
 def test_sem_resultado_vira_aviso(server):
     r = _chamar(server, "buscar_mensagens", {"termo": "nada-disso-existe"})
     assert r.structured_content == {"aviso": r.content[0].text}

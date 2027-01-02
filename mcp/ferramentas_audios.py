@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
-"""Transcrição de mensagens de voz, sob demanda.
+"""
+Transcrição de mensagens de voz, sob demanda.
 
 A ponte (com -audios N) baixa os áudios para WA_AUDIOS/<id>.ogg e, com
 -transcricao, já grava o texto na tabela transcricoes (o caminho para áudios
@@ -81,7 +82,8 @@ def transcrever_audios(
         list[str], Field(min_length=1, max_length=MAX_IDS, description="Ids dos áudios, como em [áudio 0:42 #id].")
     ],
 ) -> str:
-    """Transcreve mensagens de voz que aparecem como [áudio 0:42 #id] sem texto, enviando o áudio ao serviço externo.
+    """
+    Transcreve mensagens de voz que aparecem como [áudio 0:42 #id] sem texto, enviando o áudio ao serviço externo.
 
     ids: até 10, com ou sem #; repetidos contam uma vez. Devolve uma linha por id, com o texto ou o motivo da falha
     (ex.: áudio antigo não baixado). Áudios já transcritos aparecem em ler_conversa e buscar_mensagens, sem custo.

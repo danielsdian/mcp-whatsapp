@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
-"""Entrada da extensão .mcpb: limpa o ambiente e roda o server.py em stdio.
+"""
+Entrada da extensão .mcpb: limpa o ambiente e roda o server.py em stdio.
 
 O Claude Desktop passa cada campo de user_config como variável; um campo opcional em branco
 pode chegar vazio ou como o texto literal ${user_config.x}. Os dois viram "ausente", para
@@ -19,6 +20,7 @@ NAO_PREENCHIDO = re.compile(r"^\$\{user_config\.[^}]*\}$")
 
 
 def limpar_env(env: dict[str, str]) -> dict[str, str]:
+    """Remove de `env` as variáveis em branco ou com o marcador ${user_config.x} não preenchido."""
     for nome, valor in list(env.items()):
         if not valor.strip() or NAO_PREENCHIDO.match(valor.strip()):
             del env[nome]

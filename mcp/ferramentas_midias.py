@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
-"""Fotos, documentos e vídeos que a ponte baixou (opção -midias), abertos sob demanda.
+"""
+Fotos, documentos e vídeos que a ponte baixou (opção -midias), abertos sob demanda.
 
 A ferramenta só é registrada com WA_MIDIAS (a pasta <data>/midias da ponte). Foto volta como imagem;
 PDF, DOCX, TXT e CSV voltam como texto, já mascarado; de PDF digitalizado voltam as páginas como imagem;
@@ -11,6 +12,7 @@ CPF e CNPJ que apareçam dentro de uma imagem não têm como ser mascarados.
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
 import sys
@@ -135,7 +137,8 @@ def _abrir(caminho: str) -> Conteudo:
 def ver_midia(
     id: Annotated[str, Field(min_length=1, max_length=130, description="Id da mídia, como em [imagem #id].")],
 ) -> str:
-    """Abre a foto, o documento ou o vídeo marcado como [imagem #id], [documento #id] ou [vídeo #id], um por chamada.
+    """
+    Abre a foto, o documento ou o vídeo marcado como [imagem #id], [documento #id] ou [vídeo #id], um por chamada.
 
     Foto volta como imagem; PDF, DOCX, TXT e CSV como texto (de PDF digitalizado, as páginas como imagem); de vídeo
     volta só a fala transcrita, sem as cenas.
@@ -148,8 +151,8 @@ def ver_midia(
     with _db() as conn:
         r = conn.execute(
             "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
-            f"WHERE m.id = ? AND m.kind IN ({','.join('?' * len(MIDIAS))}) LIMIT 1",
-            (id_, *MIDIAS),
+            "WHERE m.id = ? AND m.kind IN (SELECT value FROM json_each(?)) LIMIT 1",
+            (id_, json.dumps(MIDIAS)),
         ).fetchone()
     if not r:
         return "Não é uma foto, documento ou vídeo gravado."

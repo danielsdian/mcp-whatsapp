@@ -44,8 +44,10 @@ def listar_conversas_sem_resposta(
     dias: Annotated[int, Field(ge=1, le=90, description="Só conversas cuja última mensagem caiu nessa janela.")] = 7,
     limite: Annotated[int, Field(ge=1, le=200, description="Máximo de conversas.")] = 30,
 ) -> str:
-    """Lista as conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo às mais novas, com nome,
-    telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
+    """
+    Lista as conversas 1:1 cuja última mensagem é do contato, das que esperam há mais tempo às mais novas.
+
+    Cada uma traz nome, telefone, tempo de espera, quantas mensagens sem resposta e a última delas.
 
     O parâmetro dias olha só a data da última mensagem: com dias=7, uma conversa parada há 10 dias não aparece.
 
@@ -117,7 +119,8 @@ def preparar_resposta(
     contato: Annotated[str, Field(description="Nome ou telefone de uma conversa 1:1.")],
     texto: Annotated[str, Field(min_length=1, max_length=MAX_RASCUNHO, description="Texto do rascunho.")],
 ) -> str:
-    """Monta um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
+    """
+    Monta um link wa.me com o texto preenchido, para o usuário revisar e enviar pelo WhatsApp. Não envia nada.
 
     Em contato, informe o nome, parte dele ou o telefone (6 dígitos ou mais). Se servir para mais de uma conversa, o nome
     exato desempata; sem ele, volta a lista de opções em vez do link.

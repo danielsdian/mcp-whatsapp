@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
-"""Máscara LGPD para o texto das mensagens (mesmas regras de packages/core/src/mask.ts).
+"""
+Máscara LGPD para o texto das mensagens (mesmas regras de packages/core/src/mask.ts).
 
 CPF e CNPJ formatados são sempre mascarados. Sem pontuação, só quando o dígito
 verificador bate, para não esconder telefones e outros números.
@@ -30,6 +31,7 @@ def _repetido(d: str) -> bool:
 
 
 def cpf_valido(texto: str) -> bool:
+    """Confere os dois dígitos verificadores do CPF, com ou sem pontuação."""
     d = _digitos(texto)
     if len(d) != 11 or _repetido(d):
         return False
@@ -60,11 +62,13 @@ def cnpj_valido(texto: str) -> bool:
 
 
 def mascarar_cpf(texto: str) -> str:
+    """Mostra só os seis dígitos do meio: ***.456.789-**."""
     d = _digitos(texto)
     return f"***.{d[3:6]}.{d[6:9]}-**"
 
 
 def mascarar_cnpj(texto: str) -> str:
+    """Mostra só o miolo da raiz e a filial: **.***.345/0001-**."""
     d = _alfanumerico(texto)
     return f"**.***.{d[5:8]}/{d[8:12]}-**"
 

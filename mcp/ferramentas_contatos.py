@@ -13,12 +13,11 @@ from banco import (
     _conversas_do_telefone,
     _db,
     _e164,
-    _filtro_numero,
     _fmt_ts,
     _limpo,
     _linha,
     _mensagem,
-    como_like,
+    _parametros_busca,
 )
 from config import MAX_LINHAS
 from ferramentas_consulta import Busca, aviso_limite
@@ -26,6 +25,12 @@ from pydantic import Field
 from saidas import ListaContatos, TelefonesCruzados
 
 MAX_TELEFONES = 50
+_SQL_CONTATOS = (
+    "SELECT c.jid, c.name, c.last_message FROM chats c WHERE c.jid LIKE '%@s.whatsapp.net' "
+    "AND (:padroes IS NULL OR EXISTS (SELECT 1 FROM json_each(:padroes) p WHERE c.jid LIKE p.value)) "
+    "AND (:nome IS NULL OR c.name LIKE :nome ESCAPE '\\') "
+    "ORDER BY c.last_message DESC LIMIT :limite"
+)
 
 
 @ferramenta("Buscar conversa por telefone", TelefonesCruzados)
@@ -36,7 +41,8 @@ def buscar_conversa_por_telefone(
     ],
     mensagens: Annotated[int, Field(ge=0, le=20, description="Últimas mensagens de cada conversa achada.")] = 0,
 ) -> str:
-    """Acha a conversa 1:1 de cada telefone vindo de outro sistema (ex.: o ERP), com ou sem DDI, DDD e nono dígito.
+    """
+    Acha a conversa 1:1 de cada telefone vindo de outro sistema (ex.: o ERP), com ou sem DDI, DDD e nono dígito.
 
     Um item com vários números separados por / ou , vale como vários, e o teto de 50 conta cada um. Sem DDD,
     compara só os 8 últimos dígitos e pode devolver mais de uma conversa para o mesmo número.
@@ -62,11 +68,7 @@ def buscar_conversa_por_telefone(
                 resultados.append({"entrada": entrada, "situacao": "inválido"})
                 continue
             normalizado = tel.e164 or f"sem DDD, final {tel.sufixo}"
-            chats = _conversas_do_telefone(
-                conn,
-                tel,
-                "c.jid, c.name, c.last_message, (SELECT COUNT(*) FROM messages m WHERE m.chat_jid = c.jid) AS total",
-            )
+            chats = _conversas_do_telefone(conn, tel)
             if not chats:
                 blocos.append(f"{entrada} → {normalizado} → nenhuma conversa.")
                 resultados.append({"entrada": entrada, "situacao": "sem conversa", "telefone": normalizado})
@@ -103,8 +105,10 @@ def buscar_conversa_por_telefone(
 def listar_contatos(
     busca: Busca = None, limite: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Máximo de contatos.")] = 100
 ) -> str:
-    """Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo, com nome, telefones e última atividade. Cada
-    telefone vem em E.164 e no formato nacional.
+    """
+    Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo, com nome, telefones e última atividade.
+
+    Cada telefone vem em E.164 e no formato nacional.
 
     Com 6 dígitos ou mais, busca procura no número, com ou sem DDI, DDD e nono dígito. Com menos que isso, procura
     qualquer trecho do nome, e os acentos precisam bater.
@@ -114,19 +118,8 @@ def listar_contatos(
     Para cruzar telefones de outro sistema, use buscar_conversa_por_telefone; para incluir grupos, listar_conversas.
     """
     limite = max(1, min(limite, MAX_LINHAS))
-    sql = "SELECT c.jid, c.name, c.last_message FROM chats c WHERE c.jid LIKE '%@s.whatsapp.net'"
-    params: list = []
-    if busca:
-        if filtro := _filtro_numero(busca):
-            sql += f" AND {filtro[0]}"
-            params += filtro[1]
-        else:
-            sql += " AND c.name LIKE ? ESCAPE '\\'"
-            params.append(como_like(busca))
-    sql += " ORDER BY c.last_message DESC LIMIT ?"
-    params.append(limite)
     with _db() as conn:
-        rows = conn.execute(sql, params).fetchall()
+        rows = conn.execute(_SQL_CONTATOS, {**_parametros_busca(busca), "limite": limite}).fetchall()
     if not rows:
         return "Nenhum contato encontrado."
     contatos = []

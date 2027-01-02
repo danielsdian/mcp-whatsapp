@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
-"""OAuth 2.1 do servidor remoto, no mesmo modelo dos conectores Node (packages/core/src/oauth.ts).
+"""
+OAuth 2.1 do servidor remoto, no mesmo modelo dos conectores Node (packages/core/src/oauth.ts).
 
 O MCP é só *resource server*: login, consentimento e emissão de tokens ficam num provedor externo
 (Auth0, Keycloak, Authentik...). Aqui o access token (JWT) é conferido pela chave pública do
@@ -28,6 +29,8 @@ ALGORITMOS = ["RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES
 
 @dataclass(frozen=True)
 class OAuthConfig:
+    """Configuração do OAuth lida das variáveis MCP_OAUTH_*."""
+
     recurso: str  # URL pública do endpoint MCP, como vai no Claude
     emissor: str  # issuer, comparado como texto exato com o claim iss
     audiencia: str
@@ -37,6 +40,7 @@ class OAuthConfig:
     host: str = field(init=False, default="")
 
     def __post_init__(self) -> None:
+        """Deriva o host do recurso, usado na lista de hosts permitidos."""
         object.__setattr__(self, "host", urlparse(self.recurso).netloc)
 
 
@@ -102,6 +106,7 @@ class VerificadorJwt:
     """TokenVerifier do SDK: devolve None (401) para token inválido ou usuário fora da lista."""
 
     def __init__(self, config: OAuthConfig, chave_para=None) -> None:
+        """Guarda a configuração; sem `chave_para`, as chaves vêm do JWKS do emissor."""
         self.config = config
         # chave_para(token) -> chave pública; nos testes, uma chave fixa.
         self._chave_para = chave_para
@@ -148,6 +153,7 @@ class VerificadorJwt:
         )
 
     async def verify_token(self, token: str) -> AccessToken | None:
+        """Verifica o token de acesso; None vira 401."""
         # A busca da chave (rede) e a verificação são síncronas: fora do laço de eventos.
         return await anyio.to_thread.run_sync(self._verificar, token)
 

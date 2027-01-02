@@ -209,7 +209,7 @@ def test_busca_por_trecho_de_numero_e_telefone_sem_forma(server):
     with banco._db() as conn:
         assert banco._conversas_do_telefone(conn, telefone.Telefone("x", None, ())) == []
         # 0800 não é telefone com conta no WhatsApp: a busca cai no trecho de número.
-        assert banco._filtro_numero("0800 123 4567") == ("c.jid LIKE ?", ["%08001234567%"])
+        assert banco._filtro_numero("0800 123 4567") == ["%08001234567%"]
 
 
 def test_cnpj_repetido_ou_mal_formado_nao_vale():
@@ -235,4 +235,4 @@ def test_telefones_que_nao_formam_numero():
 
     assert telefone.interpretar("812345678") is None  # nove dígitos sem DDD que não começam com 9
     assert telefone._brasil("1112345678") == []  # DDD com número que não é celular nem fixo
-    assert banco._filtro_numero("9888-0001") == ("c.jid LIKE ?", ["%98880001@s.whatsapp.net"])
+    assert banco._filtro_numero("9888-0001") == ["%98880001@s.whatsapp.net"]

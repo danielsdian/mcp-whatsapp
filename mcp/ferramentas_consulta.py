@@ -89,8 +89,7 @@ def listar_conversas(
     ] = None,
     limite: Annotated[int, Field(ge=1, le=500, description="Máximo de conversas.")] = 50,
 ) -> str:
-    """
-    Lista conversas, inclusive grupos, da mais recente para a mais antiga: nome, telefone, última mensagem e total.
+    """Lista conversas, inclusive grupos, da mais recente para a mais antiga: nome, telefone, última mensagem e total.
 
     A busca aceita parte do nome ou do número, com ou sem DDI e DDD. O filtro ativas_nos_ultimos_dias olha a data da
     última mensagem.
@@ -132,8 +131,7 @@ def ler_conversa(
     ate: Ate = None,
     ultimas: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Quantas das mensagens mais recentes.")] = 100,
 ) -> str:
-    """
-    Lê as mensagens de uma conversa ou de um grupo em ordem cronológica, com data, autor e áudios transcritos.
+    """Lê as mensagens de uma conversa ou de um grupo em ordem cronológica, com data, autor e áudios transcritos.
 
     Informe em contato o nome da conversa, uma parte dele ou o telefone. Um texto com 6 dígitos ou mais é lido como
     número, mesmo que seja nome de grupo. Se o texto servir para várias conversas e nenhuma tiver exatamente esse nome
@@ -184,8 +182,7 @@ def buscar_mensagens(
     ate: Ate = None,
     limite: Annotated[int, Field(ge=1, le=500, description="Máximo de mensagens.")] = 50,
 ) -> str:
-    """
-    Busca um trecho de texto em todas as conversas, das mensagens mais recentes às antigas.
+    """Busca um trecho de texto em todas as conversas, das mensagens mais recentes às antigas.
 
     Inclui os áudios já transcritos, e cada achado traz data, conversa, autor e texto.
 
@@ -231,8 +228,7 @@ def listar_mensagens_recentes(
         int, Field(ge=1, le=MAX_LINHAS, description="Máximo de mensagens somando todas as conversas.")
     ] = 200,
 ) -> str:
-    """
-    Lista as mensagens recentes de todas as conversas, agrupadas por conversa, para resumir o período.
+    """Lista as mensagens recentes de todas as conversas, agrupadas por conversa, para resumir o período.
 
     Vêm as das últimas horas pedidas, em ordem cronológica dentro de cada conversa.
 

@@ -44,8 +44,7 @@ def _com_arquivo(r) -> str:
 
 
 def como_like(trecho: str) -> str:
-    r"""
-    Padrão LIKE para "contém `trecho`", com %, _ e \ tratados como texto literal.
+    r"""Padrão LIKE para "contém `trecho`", com %, _ e \ tratados como texto literal.
 
     Use junto de `ESCAPE '\'` na consulta.
     """
@@ -61,8 +60,7 @@ def _db() -> sqlite3.Connection:
 
 
 def _limpo(texto: str | None) -> str:
-    """
-    Nome ou remetente (escritos por terceiros) numa linha só: quebras e caracteres de controle viram espaço.
+    """Nome ou remetente (escritos por terceiros) numa linha só: quebras e caracteres de controle viram espaço.
 
     Assim um nome não consegue forjar uma linha nova de mensagem na resposta.
     """

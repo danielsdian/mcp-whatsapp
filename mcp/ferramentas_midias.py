@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
-"""
-Fotos, documentos e vídeos que a ponte baixou (opção -midias), abertos sob demanda.
+"""Fotos, documentos e vídeos que a ponte baixou (opção -midias), abertos sob demanda.
 
 A ferramenta só é registrada com WA_MIDIAS (a pasta <data>/midias da ponte). Foto volta como imagem;
 PDF, DOCX, TXT e CSV voltam como texto, já mascarado; de PDF digitalizado voltam as páginas como imagem;
@@ -137,8 +136,7 @@ def _abrir(caminho: str) -> Conteudo:
 def ver_midia(
     id: Annotated[str, Field(min_length=1, max_length=130, description="Id da mídia, como em [imagem #id].")],
 ) -> str:
-    """
-    Abre a foto, o documento ou o vídeo marcado como [imagem #id], [documento #id] ou [vídeo #id], um por chamada.
+    """Abre a foto, o documento ou o vídeo marcado como [imagem #id], [documento #id] ou [vídeo #id], um por chamada.
 
     Foto volta como imagem; PDF, DOCX, TXT e CSV como texto (de PDF digitalizado, as páginas como imagem); de vídeo
     volta só a fala transcrita, sem as cenas.

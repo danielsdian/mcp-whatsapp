@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
-"""
-Regras do repositório: imagens endurecidas, SLSA Build Level 3, VEX, anti-vazamento e links.
+"""Regras do repositório: imagens endurecidas, SLSA Build Level 3, VEX, anti-vazamento e links.
 
 Trazidas do `arquitetura.test.ts` do monorepo na cisão (ADR 0006).
 """

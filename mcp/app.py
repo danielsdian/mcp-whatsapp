@@ -37,8 +37,7 @@ mcp = MCPServer(
 
 @mcp.custom_route("/healthz", methods=["GET"], include_in_schema=False)
 async def saude(_: Request) -> PlainTextResponse:
-    """
-    Verificação de saúde (HEALTHCHECK do contêiner), como o /healthz dos conectores Node.
+    """Verificação de saúde (HEALTHCHECK do contêiner), como o /healthz dos conectores Node.
 
     Fica fora do caminho com segredo e do OAuth, não lê o banco e responde só "ok".
     """
@@ -54,8 +53,7 @@ LEITURA_EXTERNA = ToolAnnotations(
 
 
 class Resposta(str):
-    """
-    Texto da resposta (o que o modelo lê) com os mesmos dados em campos, para o structuredContent.
+    """Texto da resposta (o que o modelo lê) com os mesmos dados em campos, para o structuredContent.
 
     Por ser `str`, quem chama a função direto (testes, scripts) continua recebendo o texto.
     """
@@ -71,8 +69,7 @@ class Resposta(str):
 
 
 def _descricao(func) -> str:
-    """
-    Descrição servida ao cliente: a docstring com cada parágrafo numa linha só.
+    """Descrição servida ao cliente: a docstring com cada parágrafo numa linha só.
 
     A docstring é quebrada em 120 colunas no código; servida assim, a quebra cai no meio das frases.
     Linha em branco continua separando os parágrafos.
@@ -82,8 +79,7 @@ def _descricao(func) -> str:
 
 
 def ferramenta(titulo: str, saida: type[BaseModel], anotacoes: ToolAnnotations = SO_LEITURA):
-    """
-    Registra uma ferramenta com título, outputSchema (`saida`) e structuredContent.
+    """Registra uma ferramenta com título, outputSchema (`saida`) e structuredContent.
 
     O texto segue como conteúdo principal; o structuredContent traz os mesmos dados validados por `saida`.
     Uma resposta só de texto (nada encontrado, entrada inválida) vira `{"aviso": texto}`. A função
@@ -107,8 +103,7 @@ def ferramenta(titulo: str, saida: type[BaseModel], anotacoes: ToolAnnotations =
 
 
 def ferramenta_com_imagens(titulo: str, anotacoes: ToolAnnotations = SO_LEITURA):
-    """
-    Registra uma ferramenta que pode devolver imagens: o texto e depois as imagens, sem outputSchema.
+    """Registra uma ferramenta que pode devolver imagens: o texto e depois as imagens, sem outputSchema.
 
     Sem structuredContent de propósito: há cliente que, havendo campos, entrega só eles ao modelo e
     descarta o resto do conteúdo, e a imagem se perderia.

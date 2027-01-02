@@ -41,8 +41,7 @@ def buscar_conversa_por_telefone(
     ],
     mensagens: Annotated[int, Field(ge=0, le=20, description="Últimas mensagens de cada conversa achada.")] = 0,
 ) -> str:
-    """
-    Acha a conversa 1:1 de cada telefone vindo de outro sistema (ex.: o ERP), com ou sem DDI, DDD e nono dígito.
+    """Acha a conversa 1:1 de cada telefone vindo de outro sistema (ex.: o ERP), com ou sem DDI, DDD e nono dígito.
 
     Um item com vários números separados por / ou , vale como vários, e o teto de 50 conta cada um. Sem DDD,
     compara só os 8 últimos dígitos e pode devolver mais de uma conversa para o mesmo número.
@@ -105,8 +104,7 @@ def buscar_conversa_por_telefone(
 def listar_contatos(
     busca: Busca = None, limite: Annotated[int, Field(ge=1, le=MAX_LINHAS, description="Máximo de contatos.")] = 100
 ) -> str:
-    """
-    Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo, com nome, telefones e última atividade.
+    """Lista os contatos 1:1 (sem grupos), do mais recente ao mais antigo, com nome, telefones e última atividade.
 
     Cada telefone vem em E.164 e no formato nacional.
 

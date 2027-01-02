@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
-"""
-Formato das respostas (outputSchema e structuredContent) de cada ferramenta.
+"""Formato das respostas (outputSchema e structuredContent) de cada ferramenta.
 
 O texto continua sendo a resposta principal; estes modelos descrevem os mesmos dados em campos.
 Todo campo tem padrão, para que uma resposta sem resultado (só `aviso`) também valide.
@@ -15,8 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 def _enxugar(esquema: dict[str, Any]) -> None:
-    """
-    Tira do esquema o que só gasta tokens na listagem: títulos repetidos, padrões, o ramo null e a docstring da classe.
+    """Tira do esquema o que só gasta tokens na listagem: títulos repetidos, padrões, o ramo null e a docstring da classe.
 
     Campos vazios ou None nunca vão no structuredContent (exclude_unset/exclude_none), então o esquema
     pode anunciar só o tipo de verdade; quem é obrigatório continua em `required`.

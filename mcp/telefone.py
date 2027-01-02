@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 danielsdian e colaboradores do mcp-whatsapp
-"""
-Telefones em E.164, para cruzar números vindos de outro sistema (ex.: o ERP) com as conversas.
+"""Telefones em E.164, para cruzar números vindos de outro sistema (ex.: o ERP) com as conversas.
 
 O WhatsApp guarda cada conversa pelo número completo, só com dígitos
 (5511900000001@s.whatsapp.net). Cadastros costumam ter o número em outros
@@ -95,8 +94,7 @@ _NAO_GEOGRAFICO = re.compile(r"^0[3589]00")
 
 @dataclass(frozen=True)
 class Telefone:
-    """
-    Número interpretado.
+    """Número interpretado.
 
     e164: +5511900000001 quando o número está completo; None se faltou o DDD.
     variantes: números só com dígitos (como no WhatsApp) que valem para este telefone.
@@ -160,8 +158,7 @@ def _telefone(entrada: str, formas: list[str]) -> Telefone | None:
 
 
 def interpretar(entrada: str) -> Telefone | None:
-    """
-    Interpreta um telefone em qualquer formato comum. Devolve None se não parecer telefone.
+    """Interpreta um telefone em qualquer formato comum. Devolve None se não parecer telefone.
 
     Sem DDI, assume Brasil (+55). Com '+' ou '00' na frente, respeita o DDI dado.
     """

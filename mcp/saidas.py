@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 def _enxugar(esquema: dict[str, Any]) -> None:
-    """Tira do esquema o que só gasta tokens na listagem: títulos repetidos, padrões, o ramo null e a docstring da classe.
+    """Tira do esquema o que só gasta tokens na listagem: títulos repetidos, padrões, null e a docstring.
 
     Campos vazios ou None nunca vão no structuredContent (exclude_unset/exclude_none), então o esquema
     pode anunciar só o tipo de verdade; quem é obrigatório continua em `required`.

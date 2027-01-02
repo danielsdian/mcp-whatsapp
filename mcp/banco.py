@@ -18,10 +18,13 @@ MIDIAS = ("imagem", "vídeo", "documento")  # tipos cujo arquivo a ponte baixa c
 EXTENSOES_MIDIA = (".jpg", ".png", ".webp", ".pdf", ".docx", ".txt", ".csv", ".mp4", ".3gp")
 _ID_ARQUIVO = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 # As consultas são textos fixos: listas entram num só parâmetro, em JSON, lido por json_each.
-_SQL_POR_TELEFONE = (
+_SQL_POR_JIDS = (  # números completos: usa a chave primária
     "SELECT c.jid, c.name, c.last_message, (SELECT COUNT(*) FROM messages m WHERE m.chat_jid = c.jid) AS total "
-    "FROM chats c WHERE EXISTS (SELECT 1 FROM json_each(?) p WHERE c.jid LIKE p.value) "
-    "ORDER BY c.last_message DESC LIMIT 10"
+    "FROM chats c WHERE c.jid IN (SELECT value FROM json_each(?)) ORDER BY c.last_message DESC LIMIT 10"
+)
+_SQL_POR_SUFIXO = (  # sem DDD: compara o final
+    "SELECT c.jid, c.name, c.last_message, (SELECT COUNT(*) FROM messages m WHERE m.chat_jid = c.jid) AS total "
+    "FROM chats c WHERE c.jid LIKE ? ORDER BY c.last_message DESC LIMIT 10"
 )
 _SQL_RESOLVER = (
     "SELECT c.jid, c.name FROM chats c WHERE CASE WHEN :padroes IS NULL THEN c.name LIKE :nome ESCAPE '\\' "
@@ -106,7 +109,9 @@ def _conversas_do_telefone(conn: sqlite3.Connection, tel: telefone.Telefone) -> 
     """Conversas 1:1 de um telefone interpretado, com última atividade e total de mensagens."""
     if not (padroes := _padroes_do_telefone(tel)):
         return []
-    return conn.execute(_SQL_POR_TELEFONE, (json.dumps(padroes),)).fetchall()
+    if tel.variantes:
+        return conn.execute(_SQL_POR_JIDS, (json.dumps(padroes),)).fetchall()
+    return conn.execute(_SQL_POR_SUFIXO, (padroes[0],)).fetchall()
 
 
 def _filtro_numero(busca: str) -> list[str] | None:
@@ -128,7 +133,10 @@ def _parametros_busca(busca: str | None) -> dict[str, str | None]:
 
 def _resolver_contato(conn: sqlite3.Connection, contato: str) -> list[sqlite3.Row]:
     """Encontra conversas por telefone (qualquer formato, ou parte do número) ou por nome (parcial)."""
-    return conn.execute(_SQL_RESOLVER, _parametros_busca(contato)).fetchall()
+    parametros = _parametros_busca(contato)
+    if parametros["padroes"] is None:
+        parametros["nome"] = como_like(contato)  # contato vazio casa com qualquer nome
+    return conn.execute(_SQL_RESOLVER, parametros).fetchall()
 
 
 def _tem_transcricoes(conn: sqlite3.Connection) -> bool:

@@ -42,14 +42,14 @@ _SQL_LISTAR = (
 )
 _SQL_LER = (
     "SELECT *, :nome AS chat_name FROM messages WHERE chat_jid = :jid "
-    "AND (:de IS NULL OR timestamp >= :de) AND (:ate IS NULL OR timestamp <= :ate) "
+    "AND timestamp >= COALESCE(:de, -9223372036854775807) AND timestamp <= COALESCE(:ate, 9223372036854775807) "
     "ORDER BY timestamp DESC LIMIT :limite"
 )
 _SQL_BUSCAR = (
     "SELECT m.*, c.name AS chat_name FROM messages m LEFT JOIN chats c ON c.jid = m.chat_jid "
     "WHERE m.text LIKE :termo ESCAPE '\\' "
     "AND (:jids IS NULL OR m.chat_jid IN (SELECT value FROM json_each(:jids))) "
-    "AND (:de IS NULL OR m.timestamp >= :de) AND (:ate IS NULL OR m.timestamp <= :ate) "
+    "AND m.timestamp >= COALESCE(:de, -9223372036854775807) AND m.timestamp <= COALESCE(:ate, 9223372036854775807) "
     "ORDER BY m.timestamp DESC LIMIT :limite"
 )
 # Igual à de cima, achando o termo também nos áudios transcritos (a tabela só existe com transcrição).
@@ -58,7 +58,7 @@ _SQL_BUSCAR_COM_AUDIOS = (
     "WHERE (m.text LIKE :termo ESCAPE '\\' OR EXISTS (SELECT 1 FROM transcricoes t "
     "WHERE t.chat_jid = m.chat_jid AND t.id = m.id AND t.texto LIKE :termo ESCAPE '\\')) "
     "AND (:jids IS NULL OR m.chat_jid IN (SELECT value FROM json_each(:jids))) "
-    "AND (:de IS NULL OR m.timestamp >= :de) AND (:ate IS NULL OR m.timestamp <= :ate) "
+    "AND m.timestamp >= COALESCE(:de, -9223372036854775807) AND m.timestamp <= COALESCE(:ate, 9223372036854775807) "
     "ORDER BY m.timestamp DESC LIMIT :limite"
 )
 
